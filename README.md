@@ -165,3 +165,58 @@ Auth, EHR, Appointments, Vitals, and Medications are scaffolded. Lab, Insurance,
 - Emergency "break-glass" access rules for clinical staff.
 - Data retention periods and deletion rules.
 - Hosting model: single deployment for all branches or per-branch.
+
+## Repository structure
+
+Monorepo holding the frontend, backend, shared packages, and infrastructure. One repo keeps the API contract, generated client, and deployment config in sync, and leaves room for a separate AI service later.
+
+```text
+GoodLife/
+├── apps/
+│   ├── web/                        # Next.js (TypeScript) frontend, built as a client-rendered SPA
+│   │   ├── src/app/                # Routes grouped by role: (patient) (doctor) (nurse)
+│   │   │                           #   (pharmacy) (lab) (insurance) (admin)
+│   │   ├── src/components/         # Role-specific views: patient dashboard, medical record,
+│   │   │                           #   appointment calendar, prescription queue, lab results
+│   │   ├── src/hooks/              # Custom hooks (auth session, data fetching, permissions)
+│   │   ├── src/lib/                # Route guards, session handling, app config
+│   │   └── src/types/              # Frontend-only types
+│   └── api/                        # Go backend (REST API)
+│       ├── cmd/api/                # Entry point (main.go)
+│       ├── internal/
+│       │   ├── config/             # Configuration (viper)
+│       │   ├── platform/           # Shared infrastructure: Postgres (pgx), logging (zap),
+│       │   │                       #   HTTP server, middleware (JWT, RBAC, branch scope, audit)
+│       │   ├── auth/               # Accounts, login, roles, permissions
+│       │   ├── ehr/                # Patient records, visits, diagnoses, notes
+│       │   ├── appointments/       # Booking, scheduling, availability
+│       │   ├── vitals/             # Vital signs
+│       │   ├── medications/        # Prescriptions, dispensing, drug store inventory
+│       │   ├── lab/                # Test orders, results, sample tracking
+│       │   ├── insurance/          # Policies, claims, claim status
+│       │   ├── integrations/       # Insurers, government agencies, other providers
+│       │   └── admin/              # Users, branches, configuration, audit views
+│       ├── migrations/             # SQL migrations (golang-migrate), one schema per module
+│       └── api/openapi.yaml        # API contract: source of truth for docs and the client
+├── packages/
+│   ├── ui/                         # Shared UI components (design system)
+│   └── api-client/                 # TypeScript client and types generated from openapi.yaml,
+│                                   #   plus shared validation schemas
+├── docs/                           # Architecture, API specs, data model, compliance guidelines
+├── infra/                          # Docker, Compose, deployment config, CI/CD
+├── tests/                          # End-to-end, integration, and access-control tests
+└── scripts/                        # Dev setup, migration, seed data, and deployment scripts
+```
+
+Each backend module under `internal/` owns its handlers, service logic, repository, and schema. Modules talk to each other through service interfaces, never through another module's tables.
+
+### Conventions
+
+- **Tooling:** pnpm workspaces for `apps/web` and `packages/*`; Go modules for `apps/api`; a root Makefile for common tasks (run, test, migrate, generate client).
+- **API contract:** `openapi.yaml` is edited first. The TypeScript client in `packages/api-client` is generated from it, so frontend and backend types do not drift.
+- **Access control:** RBAC, branch scoping, and audit logging live in `platform/` middleware and apply to every route.
+- **Compliance:** requirements from the Kenya Data Protection Act, 2019 and health sector rules are documented in `docs/` and checked by tests in `tests/` (access control, audit trail, consent before sharing).
+
+### Future: AI integration
+
+AI features are not part of the initial release. When added, they go in a separate `apps/ai/` service (for example Python) that is called by the Go API, never directly by the frontend. This keeps patient data access, authorisation, and auditing in one place, and the AI service stays optional and independently deployable.
