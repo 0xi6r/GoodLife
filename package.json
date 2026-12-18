@@ -1,0 +1,11 @@
+{
+  "name": "goodlife",
+  "private": true,
+  "packageManager": "pnpm@9.15.4",
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "dev": "pnpm --filter @goodlife/web dev",
+    "build": "pnpm --filter @goodlife/web build",
+    "lint": "pnpm --filter @goodlife/web lint"
+  }
+}
