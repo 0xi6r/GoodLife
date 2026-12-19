@@ -68,7 +68,7 @@ export function AppShell({ role, title, action, children }: { role: Role; title:
     <aside className={`sidebar ${open ? 'open' : ''}`} aria-label="Main navigation">
       <div className="sidebar-role">{role === 'patient' ? 'Patient portal' : `${role} workspace`}</div>
       <nav>{items.map(item => <Link key={item.href} href={item.href} className={path === item.href ? 'active' : ''} onClick={() => setOpen(false)}><span aria-hidden>{item.icon}</span>{item.label}</Link>)}</nav>
-      <div className="sidebar-bottom"><button>↗ Help centre</button><Link href="/login">⇥ Sign out</Link></div>
+      <div className="sidebar-bottom"><Link href={`/${role}/help`}>↗ Help centre</Link><Link href="/login">⇥ Sign out</Link></div>
     </aside>
     {open && <button className="backdrop" aria-label="Close navigation" onClick={() => setOpen(false)} />}
     <main className="main-content">
