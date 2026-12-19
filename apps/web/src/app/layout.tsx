@@ -3,6 +3,7 @@ import './globals.css';
 import './feature.css';
 import './landing.css';
 import './footer.css';
+import './admin.css';
 
 export const metadata: Metadata = {
   title: 'GoodLife',

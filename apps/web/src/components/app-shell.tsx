@@ -36,6 +36,7 @@ const navigation: Record<Role, Array<{ label: string; href: string; icon: string
     { label: 'Completed', href: '/lab/completed', icon: '✓' },
   ],
   admin: [
+    { label: 'Overview', href: '/admin', icon: '⌂' },
     { label: 'Users', href: '/admin/users', icon: '♙' },
     { label: 'Branches', href: '/admin/branches', icon: '⌂' },
     { label: 'Tariffs', href: '/admin/tariffs', icon: '₭' },
@@ -44,8 +45,8 @@ const navigation: Record<Role, Array<{ label: string; href: string; icon: string
 };
 
 const userByRole: Record<Role, string> = {
-  patient: 'Jane Wanjiru', doctor: 'Dr. David Otieno', nurse: 'Grace Achieng',
-  pharmacy: 'Peter Ouma', lab: 'Brian Mwangi', admin: 'Anne Njeri',
+  patient: 'Jordan Morgan', doctor: 'Dr. Avery Reed', nurse: 'Sam Taylor',
+  pharmacy: 'Casey Quinn', lab: 'Riley Chen', admin: 'Alex Morgan',
 };
 
 export function AppShell({ role, title, action, children }: { role: Role; title: string; action?: ReactNode; children: ReactNode }) {
@@ -58,7 +59,7 @@ export function AppShell({ role, title, action, children }: { role: Role; title:
     <header className="topbar">
       <button className="menu-button" aria-label="Open navigation" onClick={() => setOpen(!open)}>☰</button>
       <Link href={`/${role}`} className="brand" aria-label="GoodLife home"><span className="brand-mark">+</span>GoodLife</Link>
-      {staff && <button className="branch-select">Kisumu Main <span>⌄</span></button>}
+      {staff && <button className="branch-select">Main Care Centre <span>⌄</span></button>}
       <div className="top-actions">
         <button className="icon-button notification" aria-label="Notifications">♧<span>3</span></button>
         <button className="avatar-button" aria-label="Account menu"><span className="avatar">{userByRole[role].split(' ').map(x => x[0]).slice(-2).join('')}</span><span className="user-name">{userByRole[role]}</span><span>⌄</span></button>
@@ -71,7 +72,7 @@ export function AppShell({ role, title, action, children }: { role: Role; title:
     </aside>
     {open && <button className="backdrop" aria-label="Close navigation" onClick={() => setOpen(false)} />}
     <main className="main-content">
-      <div className="page-heading"><div><p className="eyebrow">{staff ? 'Kisumu Main · Friday, 18 December' : 'Good afternoon'}</p><h1>{title}</h1></div>{action}</div>
+      <div className="page-heading"><div><p className="eyebrow">{staff ? 'Main Care Centre · Friday, 18 December' : 'Good afternoon'}</p><h1>{title}</h1></div>{action}</div>
       {children}
     </main>
     {role === 'patient' && <nav className="mobile-tabs" aria-label="Patient navigation">{items.slice(0, 4).map(item => <Link key={item.href} href={item.href} className={path === item.href ? 'active' : ''}><span>{item.icon}</span>{item.label}</Link>)}</nav>}
