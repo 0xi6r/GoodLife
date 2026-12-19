@@ -444,7 +444,7 @@ Rule: a mutation lists the keys it invalidates next to the mutation, for example
 ### 8.3 Route guard
 
 ```tsx
-// src/app/(doctor)/layout.tsx
+// src/app/doctor/layout.tsx
 export default function DoctorLayout({ children }: { children: React.ReactNode }) {
   return (
     <RequireRole role="doctor">

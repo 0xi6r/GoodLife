@@ -55,12 +55,12 @@ Navigation destinations that are not yet full data views provide an intentional 
 ```text
 src/
 ├── app/
-│   ├── (patient)/       # Patient portal routes
-│   ├── (doctor)/        # Doctor routes
-│   ├── (nurse)/         # Nurse routes
-│   ├── (pharmacy)/      # Pharmacy routes
-│   ├── (lab)/           # Lab routes
-│   ├── (admin)/         # Admin routes
+│   ├── patient/         # Patient portal routes
+│   ├── doctor/          # Doctor routes
+│   ├── nurse/           # Nurse routes
+│   ├── pharmacy/        # Pharmacy routes
+│   ├── lab/             # Lab routes
+│   ├── admin/           # Admin routes
 │   ├── login/           # Public sign-in screen
 │   └── globals.css      # Tokens, layouts, components, responsive rules
 └── components/
