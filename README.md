@@ -2,6 +2,8 @@
 
 A multi-branch facility health management system. GoodLife gives patients, clinical staff, pharmacy, lab, and administrators one shared platform for appointments, medical records, prescriptions, lab results, and insurance claims, with integrations to insurers, government agencies, and other medical providers.
 
+![home page](/apps/web/public/home.png)
+
 ## Goals
 
 - Keep one authoritative record per patient, accessible across all branches.
