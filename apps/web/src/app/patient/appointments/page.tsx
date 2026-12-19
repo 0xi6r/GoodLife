@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { AppShell } from '../../../../components/app-shell';
-import { StatusBadge } from '../../../../components/status-badge';
+import { AppShell } from '../../../components/app-shell';
+import { StatusBadge } from '../../../components/status-badge';
 
 const appointments = [
   ['22', 'DEC', '10:30 AM', 'General consultation', 'Dr. David Otieno', 'Kisumu Main', 'confirmed'],

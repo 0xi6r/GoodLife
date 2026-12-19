@@ -1,3 +1,3 @@
-import { FeaturePlaceholder } from '../../../../components/feature-placeholder';
+import { FeaturePlaceholder } from '../../../components/feature-placeholder';
 const content: Record<string, [string, string, string?]> = { branches: ['Branches', 'Manage branch addresses, operating hours, and timezones.', 'Add branch'], tariffs: ['Tariffs', 'Maintain the price list for consultations, tests, and medicines.', 'Add tariff'], audit: ['Audit log', 'Review a traceable record of access and changes throughout the system.'] };
 export default function AdminFeature({ params }: { params: { screen: string } }) { const [title, description, action] = content[params.screen] ?? ['Page not found', 'This page is not available.']; return <FeaturePlaceholder role="admin" title={title} description={description} action={action} />; }

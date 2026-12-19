@@ -1,3 +1,3 @@
-import { FeaturePlaceholder } from '../../../../components/feature-placeholder';
+import { FeaturePlaceholder } from '../../../components/feature-placeholder';
 const content: Record<string, [string, string, string?]> = { inventory: ['Inventory', 'Manage drug stock, batches, expiry dates, and reorder levels.', 'Receive stock'], alerts: ['Inventory alerts', 'Review low stock, expiring, and expired medicine batches.'] };
 export default function PharmacyFeature({ params }: { params: { screen: string } }) { const [title, description, action] = content[params.screen] ?? ['Page not found', 'This page is not available.']; return <FeaturePlaceholder role="pharmacy" title={title} description={description} action={action} />; }

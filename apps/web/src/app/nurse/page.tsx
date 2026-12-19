@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { AppShell } from '../../../components/app-shell';
-import { StatusBadge } from '../../../components/status-badge';
+import { AppShell } from '../../components/app-shell';
+import { StatusBadge } from '../../components/status-badge';
 const queue = [['Mary Atieno', '09:00 AM', 'Follow-up consultation', 'checked_in'], ['Jane Wanjiru', '10:30 AM', 'General consultation', 'confirmed'], ['Peter Okello', '11:15 AM', 'Diabetes review', 'confirmed']];
 export default function NurseQueue() { return <AppShell role="nurse" title="Today&apos;s queue"><section className="card table-card"><div className="queue-summary"><span><b>8</b> appointments today</span><button className="button button-primary">+ Register walk-in</button></div><div className="table-wrap"><table><thead><tr><th>Patient</th><th>Time</th><th>Reason</th><th>Status</th><th /></tr></thead><tbody>{queue.map(([name, time, reason, status]) => <tr key={name}><td><strong>{name}</strong></td><td>{time}</td><td>{reason}</td><td><StatusBadge status={status} /></td><td><Link className="button button-small" href="/doctor/visits/visit-001">{status === 'checked_in' ? 'Record vitals' : 'Check in'}</Link></td></tr>)}</tbody></table></div></section></AppShell>; }

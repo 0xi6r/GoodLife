@@ -1,2 +1,2 @@
-import { FeaturePlaceholder } from '../../../../components/feature-placeholder';
+import { FeaturePlaceholder } from '../../../components/feature-placeholder';
 export default function LabFeature({ params }: { params: { screen: string } }) { const completed = params.screen === 'completed'; return <FeaturePlaceholder role="lab" title={completed ? 'Completed orders' : 'Page not found'} description={completed ? 'Review resulted orders and amend a result with a documented reason.' : 'This page is not available.'} />; }

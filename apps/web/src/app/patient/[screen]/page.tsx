@@ -1,3 +1,3 @@
-import { FeaturePlaceholder } from '../../../../components/feature-placeholder';
+import { FeaturePlaceholder } from '../../../components/feature-placeholder';
 const content: Record<string, [string, string, string?]> = { visits: ['Visit history', 'Review your consultations, diagnoses, and released results.'], medications: ['Medications', 'See current and past prescriptions and dispensing status.'], insurance: ['Insurance & claims', 'View your policies and follow the progress of your claims.'], profile: ['Your profile', 'Keep your contact details and emergency contact up to date.', 'Edit profile'] };
 export default function PatientFeature({ params }: { params: { screen: string } }) { const [title, description, action] = content[params.screen] ?? ['Page not found', 'This page is not available.']; return <FeaturePlaceholder role="patient" title={title} description={description} action={action} />; }
