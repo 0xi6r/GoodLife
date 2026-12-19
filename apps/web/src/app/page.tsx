@@ -39,6 +39,18 @@ export default function Home() {
 
     <section className="closing"><div><p className="overline">BEGIN WITH A BETTER VIEW OF CARE</p><h2>Health is personal.<br />Your platform should be too.</h2></div><div><Link className="button closing-button" href="/register">Create a patient account <span>→</span></Link><p>Already using GoodLife? <Link href="/login">Sign in</Link></p></div></section>
 
-    <footer className="site-footer"><Link className="wordmark" href="/"><span>+</span>GoodLife</Link><p>Thoughtful healthcare, beautifully connected.</p><small>© 2026 GoodLife Health</small></footer>
+    <footer className="site-footer">
+      <div className="footer-main">
+        <section className="footer-intro"><Link className="wordmark" href="/"><span>+</span>GoodLife</Link><p>One connected platform for better care, from the first appointment to every next step.</p><a className="footer-contact" href="mailto:support@goodlife.health">support@goodlife.health <span>↗</span></a><small>GoodLife Health Platform is currently in beta.</small></section>
+        <nav className="footer-links" aria-label="Footer navigation">
+          <div><h2>Platform</h2><Link href="/patient">Patient portal</Link><Link href="/doctor">Clinical workspace</Link><Link href="/pharmacy">Pharmacy</Link><Link href="/lab">Laboratory</Link></div>
+          <div><h2>Care journey</h2><Link href="/patient/appointments">Appointments</Link><Link href="/patient/visits">Health records</Link><Link href="/patient/medications">Medications</Link><Link href="/patient/insurance">Insurance & claims</Link></div>
+          <div><h2>GoodLife</h2><a href="#care-teams">For care teams</a><a href="#experience">How it works</a><Link href="/register">Create an account</Link><Link href="/login">Sign in</Link></div>
+          <div><h2>Trust & support</h2><a href="mailto:support@goodlife.health">Help centre</a><a href="mailto:privacy@goodlife.health">Privacy</a><a href="mailto:security@goodlife.health">Security</a><a href="mailto:feedback@goodlife.health">Send feedback</a></div>
+        </nav>
+      </div>
+      <div className="footer-assurance"><div><span>✓</span><p><b>Care information, handled with respect.</b> Your health data is protected with role-based access and a complete audit trail.</p></div><div><span>⌖</span><p><b>Built for connected facilities.</b> One care experience across every GoodLife branch.</p></div></div>
+      <div className="footer-legal"><small>© 2026 GoodLife Health. All rights reserved.</small><div><a href="mailto:privacy@goodlife.health">Privacy notice</a><a href="mailto:security@goodlife.health">Security</a><a href="mailto:support@goodlife.health">Accessibility</a></div><small>Kenya</small></div>
+    </footer>
   </main>;
 }

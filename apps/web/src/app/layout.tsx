@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import './feature.css';
 import './landing.css';
+import './footer.css';
 
 export const metadata: Metadata = {
   title: 'GoodLife',
