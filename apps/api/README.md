@@ -29,6 +29,8 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0001_init.up.sql
 
 This creates the application schemas and tables. It intentionally adds no sample users, patients, facilities, catalogue entries, or other demo records. The down migration drops all application schemas and their data; use it only when deliberately resetting a disposable database.
 
+When using the full reset script in step 4, you do not need to apply this migration manually; the script drops and recreates the schema itself.
+
 ## 3. Configure the API
 
 The API reads configuration from process environment variables. It does not load a `.env` file. Set at least the database URL and a private signing key of 32 bytes or more:
@@ -54,47 +56,33 @@ Optional settings:
 
 For a deployed environment, set a strong secret using your platform's secret manager, enable secure cookies, and provide the deployment's PostgreSQL TLS settings in `DATABASE_URL`.
 
-## 4. Provision the first administrator
+## 4. Reset the database and provision an administrator
 
-The API does not create a default administrator or facility. Run this one-time bootstrap from the `apps/api` directory after applying the migration. It creates an initial facility and administrator, hashes the password with bcrypt in PostgreSQL, and assigns that facility to the administrator. Use a unique facility code and a strong password. The password is entered through a silent prompt and is not stored in the SQL file.
+`set.sh` is a one-command fresh setup for testing. Stop the API before running it. It drops **every user-created schema and all data** in the target database, recreates the schema, grants the API role access, and provisions an administrator with an assigned facility. It does not check `APP_ENV`. Do not point it at a database whose data you need to keep. A database owner or superuser with permission to drop all user-created schemas is required.
 
-Start an interactive `psql` session:
+From the `apps/api` directory, set a database-owner connection. If the API uses a separate restricted role, also set its URL so the script can grant it the required table permissions:
 
 ```bash
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1
+export BOOTSTRAP_DATABASE_URL='postgres://db_owner:password@host:5432/goodlife?sslmode=require'
+export DATABASE_URL='postgres://goodlife_api:password@host:5432/goodlife?sslmode=require'
+bash ./set.sh
 ```
 
-Paste the following into the `psql` prompt, replacing the example facility values before running it:
+If the API connects as the database owner, `DATABASE_URL` alone is enough. Alternatively, set `APP_DATABASE_URL` to the API connection or set `APP_DB_ROLE` to its PostgreSQL role name.
 
-```sql
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
-\prompt 'Administrator email: ' admin_email
-\prompt 'Administrator full name: ' admin_name
-\prompt -s 'Administrator password: ' admin_password
-\echo
+Default test details:
 
-BEGIN;
-INSERT INTO admin.branches (id, code, name, timezone)
-VALUES (gen_random_uuid(), 'TEST', 'Testing Facility', 'UTC')
-RETURNING id AS branch_id \gset
+| Setting | Default |
+| --- | --- |
+| Admin email | `admin@example.test` |
+| Admin password | `GoodLifeDemo123!` |
+| Facility code | `DEMO` |
+| Facility name | `GoodLife Demo Facility` |
+| Facility time zone | `UTC` |
 
-INSERT INTO auth.users (id, email, password_hash, role, full_name)
-VALUES (
-  gen_random_uuid(),
-  :'admin_email',
-  crypt(:'admin_password', gen_salt('bf', 12)),
-  'admin',
-  :'admin_name'
-)
-RETURNING id AS admin_id \gset
+Override these defaults before running the script by setting `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD`, `BRANCH_CODE`, `BRANCH_NAME`, and `BRANCH_TIMEZONE`. For a deployment, provide the appropriate values and a strong password through your secret manager. The script prints the default test password when using it, but does not print a custom `ADMIN_PASSWORD`.
 
-\unset admin_password
-INSERT INTO auth.user_branches (user_id, branch_id)
-VALUES (:'admin_id', :'branch_id');
-COMMIT;
-```
-
-Exit `psql` with `\q`. Then sign in through the frontend using the administrator email and password. The login response includes the facility assignment, which the frontend uses for the admin's active branch. Run this bootstrap only once per database; choose a different facility code if `TEST` is already in use.
+After setup, sign in through the frontend with the provisioned admin email and password. The frontend selects the assigned facility from the access token.
 
 ## 5. Start the service
 
