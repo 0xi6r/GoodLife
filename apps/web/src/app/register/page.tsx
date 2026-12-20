@@ -2,19 +2,22 @@
 
 import Link from 'next/link';
 import { FormEvent, useState } from 'react';
+import { apiRequest } from '../../lib/api';
 
 export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function register(event: FormEvent<HTMLFormElement>) {
+  async function register(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setError('');
     const form = new FormData(event.currentTarget);
     const password = String(form.get('password') ?? '');
     const confirmPassword = String(form.get('confirmPassword') ?? '');
 
-    if (password.length < 8) {
-      setError('Use a password with at least 8 characters.');
+    if (password.length < 10) {
+      setError('Use a password with at least 10 characters.');
       return;
     }
     if (password !== confirmPassword) {
@@ -22,7 +25,24 @@ export default function RegisterPage() {
       return;
     }
 
-    setError('Account registration is ready to connect to the service. No account was created.');
+    setIsSubmitting(true);
+    try {
+      await apiRequest('/auth/register', {
+        method: 'POST',
+        authenticated: false,
+        body: {
+          full_name: String(form.get('name') ?? ''),
+          email: String(form.get('email') ?? ''),
+          phone: String(form.get('phone') ?? ''),
+          password,
+        },
+      });
+      setError('Account created. Sign in after your patient record has been linked by your care provider.');
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Account registration could not be completed.');
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return <main className="auth-page">
@@ -35,10 +55,10 @@ export default function RegisterPage() {
         <label>Full name <input name="name" type="text" autoComplete="name" required /></label>
         <label>Email address <input name="email" type="email" autoComplete="email" required /></label>
         <label>Phone number <input name="phone" type="tel" autoComplete="tel" required /></label>
-        <label>Password <span className="label-action">8+ characters</span><span className="password-field"><input name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" required /><button type="button" onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'Hide' : 'Show'}</button></span></label>
+        <label>Password <span className="label-action">10+ characters</span><span className="password-field"><input name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" required /><button type="button" onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'Hide' : 'Show'}</button></span></label>
         <label>Confirm password <input name="confirmPassword" type={showPassword ? 'text' : 'password'} autoComplete="new-password" required /></label>
         <label className="check-label terms-check"><input name="terms" type="checkbox" required /> I agree to the patient portal terms and privacy notice.</label>
-        <button className="button button-primary button-full">Create patient account</button>
+        <button className="button button-primary button-full" disabled={isSubmitting}>{isSubmitting ? 'Creating account…' : 'Create patient account'}</button>
         <p className="auth-footer">Already have an account? <Link href="/login">Sign in</Link></p>
       </form>
     </section>

@@ -80,9 +80,19 @@ The interface follows the frontend design reference in [`../../docs/frontend-des
 - Keyboard-visible focus states, programmatic labels, and semantic tables
 - No patient data in routes or document titles
 
-## API integration status
+## Backend connection
 
-The screen flows currently use mock presentation data so they can be reviewed before the API is available. When the backend OpenAPI contract is added, replace the mock data with the generated API client and add the documented session, route guard, permissions, TanStack Query, and form-validation layers.
+The login and patient registration forms call the Go API. The API base URL is set in `GOODLIFE_API_URL`; Next.js proxies `/api/v1` requests to that host so browser requests stay same-origin. The default points to the current test backend at `https://droplet-matchbox-psychic.ngrok-free.dev`.
+
+To change the backend host, copy `.env.example` to `.env.local`, edit `GOODLIFE_API_URL`, and restart the Next.js development server:
+
+```bash
+cp apps/web/.env.example apps/web/.env.local
+```
+
+Set the same variable in the frontend hosting environment before building/deploying. Never add credentials or signing keys to this frontend variable. The shared client at `src/lib/api.ts` stores the short-lived access token in `sessionStorage` and sends staff requests with the first branch in the token. The refresh token remains in the API's HTTP-only cookie.
+
+The dashboard pages still need their data and actions connected to API endpoints; current API integration covers login and patient registration.
 
 ## Scripts
 
