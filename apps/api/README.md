@@ -111,8 +111,8 @@ curl -i http://127.0.0.1:8080/readyz
 When the service is behind a TLS reverse proxy, check the public host as well:
 
 ```bash
-curl -i https://api.example.com/healthz
-curl -i https://api.example.com/readyz
+curl -i https://droplet-matchbox-psychic.ngrok-free.dev/healthz
+curl -i https://droplet-matchbox-psychic.ngrok-free.dev/readyz
 ```
 
 Both endpoints return JSON with HTTP `200` when healthy and ready. `/readyz` returns an error response when PostgreSQL cannot be reached.
