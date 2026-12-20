@@ -101,6 +101,22 @@ Install the binary at `/opt/goodlife-api/goodlife-api`, make it executable by th
 - `GET /healthz` — process health
 - `GET /readyz` — database readiness
 
+Check that the service is reachable from the VPS:
+
+```bash
+curl -i http://127.0.0.1:8080/healthz
+curl -i http://127.0.0.1:8080/readyz
+```
+
+When the service is behind a TLS reverse proxy, check the public host as well:
+
+```bash
+curl -i https://api.example.com/healthz
+curl -i https://api.example.com/readyz
+```
+
+Both endpoints return JSON with HTTP `200` when healthy and ready. `/readyz` returns an error response when PostgreSQL cannot be reached.
+
 Protected API routes are under `/api/v1`. Staff requests must include a bearer access token and an `X-Branch-ID` matching one of the staff member's assigned facilities. Patient requests use the bearer token and are scoped to the linked patient account.
 
 ## Current scope and integration notes
