@@ -56,7 +56,45 @@ For a deployed environment, set a strong secret using your platform's secret man
 
 ## 4. Provision the first administrator
 
-The API does not create a default administrator or facility. Before staff can sign in, an operator must provision the first administrator account, a facility, and its branch assignment through the deployment's controlled database/bootstrap process. Do not use a shared or demo password. After bootstrap, administrators can manage staff accounts and facilities through the API.
+The API does not create a default administrator or facility. Run this one-time bootstrap from the `apps/api` directory after applying the migration. It creates an initial facility and administrator, hashes the password with bcrypt in PostgreSQL, and assigns that facility to the administrator. Use a unique facility code and a strong password. The password is entered through a silent prompt and is not stored in the SQL file.
+
+Start an interactive `psql` session:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1
+```
+
+Paste the following into the `psql` prompt, replacing the example facility values before running it:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+\prompt 'Administrator email: ' admin_email
+\prompt 'Administrator full name: ' admin_name
+\prompt -s 'Administrator password: ' admin_password
+\echo
+
+BEGIN;
+INSERT INTO admin.branches (id, code, name, timezone)
+VALUES (gen_random_uuid(), 'TEST', 'Testing Facility', 'UTC')
+RETURNING id AS branch_id \gset
+
+INSERT INTO auth.users (id, email, password_hash, role, full_name)
+VALUES (
+  gen_random_uuid(),
+  :'admin_email',
+  crypt(:'admin_password', gen_salt('bf', 12)),
+  'admin',
+  :'admin_name'
+)
+RETURNING id AS admin_id \gset
+
+\unset admin_password
+INSERT INTO auth.user_branches (user_id, branch_id)
+VALUES (:'admin_id', :'branch_id');
+COMMIT;
+```
+
+Exit `psql` with `\q`. Then sign in through the frontend using the administrator email and password. The login response includes the facility assignment, which the frontend uses for the admin's active branch. Run this bootstrap only once per database; choose a different facility code if `TEST` is already in use.
 
 ## 5. Start the service
 
