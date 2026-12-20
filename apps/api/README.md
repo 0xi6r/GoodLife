@@ -14,7 +14,7 @@ The backend is a Go HTTP API backed by PostgreSQL and is intended to run on a Li
 Create an empty PostgreSQL database for GoodLife, then set `DATABASE_URL` in your shell. For example, in Bash:
 
 ```bash
-export DATABASE_URL='postgres://goodlife_user:your-password@localhost:5432/goodlife?sslmode=disable'
+export DATABASE_URL='postgres://psql:replace-with-password@localhost:5432/goodlife?sslmode=disable'
 ```
 
 Use credentials and TLS settings appropriate for your environment. Keep secrets out of source control and shell history.
