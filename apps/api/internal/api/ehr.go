@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/goodlife-health/goodlife/apps/api/internal/platform/authz"
-	"github.com/goodlife-health/goodlife/apps/api/internal/platform/httpx"
-	"github.com/goodlife-health/goodlife/apps/api/internal/platform/identity"
+	"github.com/0xi6r/GoodLife/apps/api/internal/platform/authz"
+	"github.com/0xi6r/GoodLife/apps/api/internal/platform/httpx"
+	"github.com/0xi6r/GoodLife/apps/api/internal/platform/identity"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )

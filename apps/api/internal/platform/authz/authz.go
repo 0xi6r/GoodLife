@@ -1,6 +1,6 @@
 package authz
 
-import "github.com/goodlife-health/goodlife/apps/api/internal/platform/identity"
+import "github.com/0xi6r/GoodLife/apps/api/internal/platform/identity"
 
 type Permission string
 

@@ -17,7 +17,7 @@ Status: draft for MVP development. Builds on `backend-architecture.md` and match
 
 ## 1. Conventions
 
-- Go 1.22+, module `github.com/<org>/goodlife/apps/api`.
+- Go 1.22+, module `github.com/0xi6r/GoodLife/apps/api`.
 - JSON field names `snake_case`. Go fields `PascalCase` with explicit `json` tags.
 - Times are RFC 3339 UTC strings in the API.
 - Enumerations are stored as `text` with `CHECK` constraints and mirrored as Go string types.

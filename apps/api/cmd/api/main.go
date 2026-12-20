@@ -10,8 +10,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/goodlife-health/goodlife/apps/api/internal/api"
-	"github.com/goodlife-health/goodlife/apps/api/internal/config"
+	"github.com/0xi6r/GoodLife/apps/api/internal/api"
+	"github.com/0xi6r/GoodLife/apps/api/internal/config"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

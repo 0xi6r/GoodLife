@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/goodlife-health/goodlife/apps/api/internal/platform/httpx"
-	"github.com/goodlife-health/goodlife/apps/api/internal/platform/identity"
+	"github.com/0xi6r/GoodLife/apps/api/internal/platform/httpx"
+	"github.com/0xi6r/GoodLife/apps/api/internal/platform/identity"
 	"github.com/google/uuid"
 )
 

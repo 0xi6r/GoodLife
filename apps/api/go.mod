@@ -1,4 +1,4 @@
-module github.com/goodlife-health/goodlife/apps/api
+module github.com/0xi6r/GoodLife/apps/api
 
 go 1.22
 
