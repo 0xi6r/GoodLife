@@ -1,29 +1,30 @@
 # GoodLife API
 
-The backend is a Go HTTP API backed by PostgreSQL. This folder is the backend root. The API contract and architecture are described in [`../../docs/backend-design.md`](../../docs/backend-design.md) and [`../../docs/backend-architecture.md`](../../docs/backend-architecture.md).
+The backend is a Go HTTP API backed by PostgreSQL and is intended to run on a Linux VPS. This folder is the backend root. The API contract and architecture are described in [`../../docs/backend-design.md`](../../docs/backend-design.md) and [`../../docs/backend-architecture.md`](../../docs/backend-architecture.md).
 
 ## Prerequisites
 
 - Go 1.22 or newer
 - PostgreSQL with permission to create the `citext`, `btree_gist`, and `pg_trgm` extensions
 - `psql` available on your `PATH` to apply the SQL migration
+- A Linux service manager such as `systemd` for a persistent VPS deployment (optional for local setup)
 
 ## 1. Create a database
 
-Create an empty PostgreSQL database for GoodLife, then set `DATABASE_URL` to its connection string. For example, in PowerShell:
+Create an empty PostgreSQL database for GoodLife, then set `DATABASE_URL` in your shell. For example, in Bash:
 
-```powershell
-$env:DATABASE_URL = "postgres://goodlife_user:your-password@localhost:5432/goodlife?sslmode=disable"
+```bash
+export DATABASE_URL='postgres://goodlife_user:your-password@localhost:5432/goodlife?sslmode=disable'
 ```
 
 Use credentials and TLS settings appropriate for your environment. Keep secrets out of source control and shell history.
 
 ## 2. Apply the schema
 
-From this directory, apply the initial migration:
+From the backend directory (`apps/api`), apply the initial migration:
 
-```powershell
-psql $env:DATABASE_URL -v ON_ERROR_STOP=1 -f .\migrations\0001_init.up.sql
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0001_init.up.sql
 ```
 
 This creates the application schemas and tables. It intentionally adds no sample users, patients, facilities, catalogue entries, or other demo records. The down migration drops all application schemas and their data; use it only when deliberately resetting a disposable database.
@@ -32,11 +33,14 @@ This creates the application schemas and tables. It intentionally adds no sample
 
 The API reads configuration from process environment variables. It does not load a `.env` file. Set at least the database URL and a private signing key of 32 bytes or more:
 
-```powershell
-$env:JWT_SIGNING_KEY = "replace-with-a-private-random-secret-of-at-least-32-bytes"
-$env:HTTP_ADDR = ":8080"
-$env:APP_ENV = "development"
+```bash
+export JWT_SIGNING_KEY='replace-with-a-private-random-secret-of-at-least-32-bytes'
+export HTTP_ADDR=':8080'
+export APP_ENV='production'
+export COOKIE_SECURE='true'
 ```
+
+Generate a signing key on the VPS with `openssl rand -hex 32` and store it in your secret manager or service environment file. Do not use the example value above.
 
 Optional settings:
 
@@ -58,12 +62,41 @@ The API does not create a default administrator or facility. Before staff can si
 
 From `apps/api`, download the Go module dependencies and start the API:
 
-```powershell
+```bash
 go mod download
 go run ./cmd/api
 ```
 
-The server listens on `HTTP_ADDR` (default `:8080`). The health endpoints are:
+For a VPS deployment, build a Linux binary during deployment and run it under a service manager such as `systemd` or a container runtime. For example, from `apps/api`:
+
+```bash
+go build -o goodlife-api ./cmd/api
+```
+
+Store production values in a root-managed environment file such as `/etc/goodlife-api.env`, with permissions restricted to root and the service account. Do not put signing keys or database passwords in the repository. A minimal systemd unit can load that file:
+
+```ini
+[Unit]
+Description=GoodLife API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=goodlife
+Group=goodlife
+WorkingDirectory=/opt/goodlife-api
+EnvironmentFile=/etc/goodlife-api.env
+ExecStart=/opt/goodlife-api/goodlife-api
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Install the binary at `/opt/goodlife-api/goodlife-api`, make it executable by the service account, then reload systemd and enable/start `goodlife-api.service`. Run the process behind a TLS reverse proxy and expose only the required HTTP port. The server listens on `HTTP_ADDR` (default `:8080`). The health endpoints are:
 
 - `GET /healthz` — process health
 - `GET /readyz` — database readiness
