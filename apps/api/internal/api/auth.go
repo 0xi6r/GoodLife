@@ -14,6 +14,7 @@ import (
 	"github.com/0xi6r/GoodLife/apps/api/internal/platform/identity"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -26,7 +27,7 @@ func (s *Server) registerPatient(w http.ResponseWriter,r *http.Request) {
 	if httpx.Decode(r,&input)!=nil || strings.TrimSpace(input.FullName)=="" || !strings.Contains(input.Email,"@") || len(input.Password)<10 { httpx.WriteProblem(w,400,"validation_failed","Invalid registration","Provide a name, valid email, and password with at least 10 characters");return }
 	hash,err:=bcrypt.GenerateFromPassword([]byte(input.Password),12);if err!=nil{httpx.WriteProblem(w,500,"internal_error","Request failed","Account could not be created");return}
 	id:=uuid.New();_,err=s.DB.Exec(r.Context(),`insert into auth.users(id,email,phone,password_hash,role,full_name,status) values($1,lower($2),nullif($3,''),$4,'patient',$5,'active')`,id,input.Email,strings.TrimSpace(input.Phone),string(hash),strings.TrimSpace(input.FullName))
-	if err!=nil { httpx.WriteProblem(w,409,"account_exists","Account unavailable","An account with those details may already exist");return }
+	if err!=nil { var pgErr *pgconn.PgError; if errors.As(err,&pgErr)&&pgErr.Code=="23505" { httpx.WriteProblem(w,409,"account_exists","Account unavailable","An account with those details may already exist");return }; writeDBError(w,err);return }
 	httpx.WriteJSON(w,201,map[string]any{"id":id,"role":"patient","status":"verification_pending"})
 }
 
@@ -35,7 +36,8 @@ func (s *Server) login(w http.ResponseWriter,r *http.Request) {
 	if httpx.Decode(r,&input)!=nil || strings.TrimSpace(input.Email)=="" || input.Password=="" { httpx.WriteProblem(w,400,"validation_failed","Invalid request","Email and password are required");return }
 	var userID uuid.UUID;var passwordHash,role,status string;var lockedUntil *time.Time
 	err:=s.DB.QueryRow(r.Context(),`select id,password_hash,role,status,locked_until from auth.users where email=lower($1)`,strings.TrimSpace(input.Email)).Scan(&userID,&passwordHash,&role,&status,&lockedUntil)
-	if err!=nil { _=bcrypt.CompareHashAndPassword([]byte("$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy"),[]byte(input.Password)); httpx.WriteProblem(w,401,"invalid_credentials","Sign in failed","Email or password is incorrect");return }
+	if errors.Is(err,pgx.ErrNoRows) { _=bcrypt.CompareHashAndPassword([]byte("$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy"),[]byte(input.Password)); httpx.WriteProblem(w,401,"invalid_credentials","Sign in failed","Email or password is incorrect");return }
+	if err!=nil { writeDBError(w,err);return }
 	if status!="active" || (lockedUntil!=nil && time.Now().Before(*lockedUntil)) { _=bcrypt.CompareHashAndPassword([]byte(passwordHash),[]byte(input.Password));httpx.WriteProblem(w,423,"account_locked","Account unavailable","Sign-in is temporarily unavailable");return }
 	if bcrypt.CompareHashAndPassword([]byte(passwordHash),[]byte(input.Password))!=nil {
 		_,_=s.DB.Exec(r.Context(),`update auth.users set failed_logins=failed_logins+1,locked_until=case when failed_logins+1>=5 then now()+interval '15 minutes' else locked_until end,status=case when failed_logins+1>=5 then 'locked' else status end,updated_at=now() where id=$1`,userID)
