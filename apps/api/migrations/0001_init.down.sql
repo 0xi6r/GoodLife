@@ -1,0 +1,11 @@
+drop schema if exists platform cascade;
+drop schema if exists audit cascade;
+drop schema if exists notifications cascade;
+drop schema if exists insurance cascade;
+drop schema if exists lab cascade;
+drop schema if exists medications cascade;
+drop schema if exists vitals cascade;
+drop schema if exists appointments cascade;
+drop schema if exists ehr cascade;
+drop schema if exists auth cascade;
+drop schema if exists admin cascade;
