@@ -1,56 +1,28 @@
 import Link from 'next/link';
 
-const moments = [
-  ['01', 'Know what is next', 'Appointments, follow-ups, and reminders are all in one considered timeline.'],
-  ['02', 'Understand your care', 'See medications, results, and visit notes in language that feels clear—not clinical.'],
-  ['03', 'Stay connected', 'The people caring for you can work from the same current information, across every branch.'],
-];
-
-const essentials = [
-  ['Appointments', 'Choose a time that works, receive updates, and arrive prepared.', '◷'],
-  ['Health record', 'Keep your visits, results, and care history within easy reach.', '✦'],
-  ['Medications', 'Follow current prescriptions and see exactly what to take next.', '⊞'],
+const features = [
+  ['Appointments', 'Book a visit, keep track of what is next, and make changes when plans shift.', '◷'],
+  ['Health record', 'Bring visits, results, and care history together in one easy-to-follow view.', '▤'],
+  ['Medications', 'Know what has been prescribed and where things stand with each refill.', '⊞'],
 ];
 
 export default function Home() {
-  return <main className="goodlife">
-    <header className="site-header">
-      <Link className="wordmark" href="/" aria-label="GoodLife home"><span>+</span>GoodLife</Link>
-      <nav className="site-nav" aria-label="Main navigation"><a href="#experience">Experience</a><a href="#essentials">For you</a><a href="#care-teams">Care teams</a></nav>
-      <div className="header-actions"><Link className="quiet-link" href="/login">Sign in</Link><Link className="button button-primary header-cta" href="/register">Get started</Link></div>
+  return <main className="goodlife-home">
+    <header className="home-header">
+      <Link className="home-wordmark" href="/"><span>+</span>GoodLife</Link>
+      <nav aria-label="Main navigation"><a href="#care">Your care</a><a href="#teams">Care teams</a><a href="#about">About GoodLife</a></nav>
+      <div className="home-header-actions"><Link className="home-signin" href="/login">Sign in</Link><Link className="home-button home-button-dark" href="/register">Get started <span>↗</span></Link></div>
     </header>
 
-    <section className="hero">
-      <div className="hero-copy"><p className="overline">GOODLIFE HEALTH PLATFORM</p><h1>Care feels better<br />when it <em>flows.</em></h1><p className="hero-intro">A calmer, more connected way to manage every part of your health—from booking a visit to understanding what comes next.</p><div className="hero-actions"><Link className="button button-primary hero-button" href="/register">Create your account <span>→</span></Link><Link className="text-action" href="#experience">See how it works <span>↓</span></Link></div><p className="hero-assurance"><i>✓</i> Private by design. Built around your care journey.</p></div>
-      <div className="hero-art" aria-label="Preview of the GoodLife patient experience">
-        <div className="orb orb-one" /><div className="orb orb-two" />
-        <div className="device-shadow" />
-        <div className="product-window"><div className="window-bar"><div className="window-dots"><i /><i /><i /></div><span>goodlife.health</span><b>⌄</b></div><div className="product-content"><div className="product-top"><div><p>THURSDAY, DECEMBER 18</p><h2>Good morning, Jane.</h2></div><span className="profile-chip">JW</span></div><section className="next-visit"><div className="visit-calendar"><b>22</b><small>DEC</small></div><div><p>YOUR NEXT VISIT</p><h3>General consultation</h3><span>Tuesday · 10:30 AM · Kisumu Main</span></div><button aria-label="View appointment">→</button></section><div className="product-grid"><section className="health-card"><p>YOUR HEALTH</p><h3>Everything is looking up to date.</h3><div className="health-lines"><div><span className="line-icon teal">♥</span><p><b>Blood pressure</b><small>118 / 76 mmHg · Normal</small></p></div><div><span className="line-icon purple">⊞</span><p><b>Active medications</b><small>2 prescriptions in progress</small></p></div></div></section><section className="result-card"><span>✦</span><p>NEW RESULT</p><b>Lab result ready</b><small>View details securely</small></section></div></div></div>
-      </div>
+    <section className="home-hero">
+      <div className="home-hero-copy"><p className="home-eyebrow"><span /> A MORE CONNECTED CARE EXPERIENCE</p><h1>Healthcare,<br />in a <em>better place.</em></h1><p className="home-lede">GoodLife brings your appointments, health information, and care team together—so it is easier to know what is happening and what comes next.</p><div className="home-actions"><Link className="home-button home-button-dark home-primary" href="/register">Create your patient account <span>→</span></Link><Link className="home-watch" href="#care"><span>↓</span> Take a closer look</Link></div><div className="home-promise"><span>✓</span> Your health information stays private and in the right hands.</div></div>
+      <div className="home-visual" aria-label="A preview of the GoodLife patient dashboard"><div className="home-visual-glow" /><div className="dashboard-preview"><div className="preview-header"><div className="preview-brand"><span>+</span>GoodLife</div><div className="preview-controls"><i /><i /><b>JM</b></div></div><div className="preview-layout"><aside className="preview-sidebar"><span className="preview-nav-active">⌂ <small>Overview</small></span><span>◷ <small>Appointments</small></span><span>▤ <small>Health record</small></span><span>⊞ <small>Medications</small></span><span>◇ <small>Insurance</small></span><div className="preview-side-bottom">ⓘ <small>Help Centre</small></div></aside><div className="preview-main"><div className="preview-greeting"><div><small>THURSDAY, 18 DECEMBER</small><h2>Good morning, Jordan</h2><p>Here is your care at a glance.</p></div><span>JM</span></div><article className="preview-visit"><div className="preview-date"><b>22</b><small>DEC</small></div><div><small>UP NEXT</small><strong>General consultation</strong><span>Tuesday, 10:30 AM · Main Care Centre</span></div><b className="preview-arrow">→</b></article><div className="preview-cards"><article><span className="preview-symbol mint">♥</span><small>HEALTH SUMMARY</small><strong>Looking good</strong><p>Latest check-in · 12 Dec</p><div className="preview-rule"><i /></div></article><article><span className="preview-symbol lavender">⌁</span><small>NEW UPDATE</small><strong>Lab result ready</strong><p>Available to view securely</p><a>View result <b>→</b></a></article></div><div className="preview-bottom"><span>RECENT CARE</span><div><i>✓</i><p><b>Prescription updated</b><small>Today · Care team</small></p><b>›</b></div></div></div></div></div><div className="visual-caption"><span><i /> Your care, brought together</span><span>GoodLife patient portal</span></div></div>
     </section>
 
-    <section className="confidence-strip" aria-label="GoodLife benefits"><p><span>One place</span> for your care, your questions, and your next step.</p><div><span>Private</span><i /> <span>Connected</span><i /> <span>Made for people</span></div></section>
-
-    <section className="moments-section" id="experience"><div className="section-intro"><p className="overline">DESIGNED AROUND REAL LIFE</p><h2>Less time managing care.<br />More time living it.</h2></div><div className="moments">{moments.map(([number, title, text]) => <article key={number}><span>{number}</span><h3>{title}</h3><p>{text}</p></article>)}</div></section>
-
-    <section className="essentials-section" id="essentials"><div className="essentials-panel"><div className="essentials-copy"><p className="overline">ALL THE ESSENTIALS, BEAUTIFULLY ORGANISED</p><h2>Your health,<br />with more context.</h2><p>GoodLife gathers the small details that make care easier to follow—then puts them where you expect to find them.</p><Link className="text-action" href="/register">Explore the patient experience <span>→</span></Link></div><div className="essentials-list">{essentials.map(([title, text, icon]) => <article key={title}><span className="essential-icon">{icon}</span><div><h3>{title}</h3><p>{text}</p></div><b>→</b></article>)}</div></div></section>
-
-    <section className="team-section" id="care-teams"><div className="team-index"><span>FOR THE PEOPLE BEHIND YOUR CARE</span><b>01—</b></div><div><p className="overline">CONNECTED CARE TEAMS</p><h2>When your care team is in sync, you feel it.</h2><p>GoodLife gives clinical teams, pharmacies, and labs a shared view of the care that matters—so every hand-off is more thoughtful, and every visit begins with context.</p><Link className="text-action" href="/login">Sign in to your workspace <span>→</span></Link></div><div className="team-stat"><span>ONE CONTINUOUS RECORD</span><strong>Every person.<br />Every branch.<br /><em>One clearer story.</em></strong></div></section>
-
-    <section className="closing"><div><p className="overline">BEGIN WITH A BETTER VIEW OF CARE</p><h2>Health is personal.<br />Your platform should be too.</h2></div><div><Link className="button closing-button" href="/register">Create a patient account <span>→</span></Link><p>Already using GoodLife? <Link href="/login">Sign in</Link></p></div></section>
-
-    <footer className="site-footer">
-      <div className="footer-main">
-        <section className="footer-intro"><Link className="wordmark" href="/"><span>+</span>GoodLife</Link><p>One connected platform for better care, from the first appointment to every next step.</p><a className="footer-contact" href="mailto:support@goodlife.health">support@goodlife.health <span>↗</span></a><small>GoodLife Health Platform is currently in beta.</small></section>
-        <nav className="footer-links" aria-label="Footer navigation">
-          <div><h2>Platform</h2><Link href="/patient">Patient portal</Link><Link href="/doctor">Clinical workspace</Link><Link href="/pharmacy">Pharmacy</Link><Link href="/lab">Laboratory</Link></div>
-          <div><h2>Care journey</h2><Link href="/patient/appointments">Appointments</Link><Link href="/patient/visits">Health records</Link><Link href="/patient/medications">Medications</Link><Link href="/patient/insurance">Insurance & claims</Link></div>
-          <div><h2>GoodLife</h2><a href="#care-teams">For care teams</a><a href="#experience">How it works</a><Link href="/register">Create an account</Link><Link href="/login">Sign in</Link></div>
-          <div><h2>Trust & support</h2><a href="mailto:support@goodlife.health">Help centre</a><a href="mailto:privacy@goodlife.health">Privacy</a><a href="mailto:security@goodlife.health">Security</a><a href="mailto:feedback@goodlife.health">Send feedback</a></div>
-        </nav>
-      </div>
-      <div className="footer-assurance"><div><span>✓</span><p><b>Care information, handled with respect.</b> Your health data is protected with role-based access and a complete audit trail.</p></div><div><span>⌖</span><p><b>Built for connected facilities.</b> One care experience across every GoodLife branch.</p></div></div>
-      <div className="footer-legal"><small>© 2026 GoodLife Health. All rights reserved.</small><div><a href="mailto:privacy@goodlife.health">Privacy notice</a><a href="mailto:security@goodlife.health">Security</a><a href="mailto:support@goodlife.health">Accessibility</a></div><small>Kenya</small></div>
-    </footer>
+    <section className="home-band"><p><b>One thoughtful place</b> for the details that make care feel more manageable.</p><div><span>Appointments</span><i /> <span>Records</span><i /> <span>Care teams</span></div></section>
+    <section className="home-care" id="care"><div className="home-section-head"><p className="home-eyebrow">MADE TO WORK AROUND YOU</p><h2>Feel more in control<br />of your care.</h2><p>GoodLife makes the everyday parts of healthcare easier to follow, so you can focus on feeling well.</p></div><div className="home-feature-grid">{features.map(([title, description, icon], index) => <article key={title}><div className={`feature-mark mark-${index}`}><span>{icon}</span><b>0{index + 1}</b></div><h3>{title}</h3><p>{description}</p><Link href={index === 0 ? '/patient/appointments' : index === 1 ? '/patient/visits' : '/patient/medications'}>Explore {title.toLowerCase()} <span>→</span></Link></article>)}</div></section>
+    <section className="home-teams" id="teams"><div className="teams-art"><div className="teams-ring ring-outer" /><div className="teams-ring ring-inner" /><div className="teams-center"><span>+</span></div><div className="team-node node-one">DR</div><div className="team-node node-two">N</div><div className="team-node node-three">LAB</div><div className="team-node node-four">Rx</div><div className="teams-label label-one">Clinical team</div><div className="teams-label label-two">Pharmacy</div></div><div className="teams-copy"><p className="home-eyebrow">BETTER TOGETHER</p><h2>Care works better<br />when everyone is<br />on the same page.</h2><p>GoodLife connects patients, clinicians, pharmacies, and laboratories around the information that matters—so hand-offs feel clear and care feels continuous.</p><Link className="home-text-link" href="/login">Explore the care team workspace <span>→</span></Link></div></section>
+    <section className="home-cta" id="about"><div><p className="home-eyebrow">A CLEARER VIEW OF YOUR HEALTH</p><h2>Take the next step<br />with GoodLife.</h2></div><div><p>Create your patient account to keep the details of your care close at hand.</p><Link className="home-button home-button-light" href="/register">Get started <span>→</span></Link><small>Already have an account? <Link href="/login">Sign in</Link></small></div></section>
+    <footer className="home-footer"><div className="home-footer-main"><div className="home-footer-about"><Link className="home-wordmark footer-wordmark" href="/"><span>+</span>GoodLife</Link><p>Healthcare feels more human when the people and information around it stay connected.</p><a href="mailto:support@goodlife.health">Contact support <span>↗</span></a></div><div className="home-footer-links"><div><b>Explore</b><a href="#care">Your care</a><a href="#teams">Care teams</a><Link href="/register">Create account</Link></div><div><b>Your GoodLife</b><Link href="/patient/appointments">Appointments</Link><Link href="/patient/visits">Health record</Link><Link href="/patient/medications">Medications</Link></div><div><b>Support</b><Link href="/login">Sign in</Link><Link href="/patient/help">Help centre</Link><a href="mailto:privacy@goodlife.health">Privacy</a></div></div></div><div className="home-footer-bottom"><span>© 2026 GoodLife Health</span><span>Thoughtful care, connected.</span><a href="mailto:privacy@goodlife.health">Privacy &nbsp;·&nbsp; Accessibility</a></div></footer>
   </main>;
 }
