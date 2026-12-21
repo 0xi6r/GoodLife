@@ -1,6 +1,43 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+
+# Load KEY=VALUE pairs from an env file without executing it.
+# Variables already set in the environment are not overridden, which matches
+# how the API itself reads .env. Supports comments, blank lines, an optional
+# "export " prefix, and single or double quoted values.
+load_env_file() {
+  local file="$1" line key value
+  [[ -f "$file" ]] || return 0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line%$'\r'}"
+    line="${line#"${line%%[![:space:]]*}"}"
+    [[ -z "$line" || "$line" == \#* ]] && continue
+    line="${line#export }"
+    [[ "$line" == *=* ]] || continue
+    key="${line%%=*}"
+    key="${key%"${key##*[![:space:]]}"}"
+    [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+    value="${line#*=}"
+    value="${value#"${value%%[![:space:]]*}"}"
+    if [[ "$value" =~ ^\'(.*)\'[[:space:]]*(#.*)?$ ]]; then
+      value="${BASH_REMATCH[1]}"
+    elif [[ "$value" =~ ^\"(.*)\"[[:space:]]*(#.*)?$ ]]; then
+      value="${BASH_REMATCH[1]}"
+    else
+      value="${value%%[[:space:]]#*}"
+      value="${value%"${value##*[![:space:]]}"}"
+    fi
+    if [[ -z "${!key+x}" ]]; then
+      export "$key=$value"
+    fi
+  done < "$file"
+}
+
+# Defaults to apps/api/.env next to this script. Override with ENV_FILE=/path/to/file.
+load_env_file "${ENV_FILE:-$SCRIPT_DIR/.env}"
+
 RESET_DATABASE_URL="${BOOTSTRAP_DATABASE_URL:-${DATABASE_URL:-}}"
 APP_DATABASE_URL="${APP_DATABASE_URL:-${DATABASE_URL:-$RESET_DATABASE_URL}}"
 ADMIN_EMAIL="${ADMIN_EMAIL:-admin@example.test}"
@@ -16,7 +53,7 @@ BRANCH_NAME="${BRANCH_NAME:-GoodLife Demo Facility}"
 BRANCH_TIMEZONE="${BRANCH_TIMEZONE:-UTC}"
 
 if [[ -z "$RESET_DATABASE_URL" ]]; then
-  echo "Set BOOTSTRAP_DATABASE_URL to a PostgreSQL database-owner connection (or DATABASE_URL if it uses that role)." >&2
+  echo "Set BOOTSTRAP_DATABASE_URL to a PostgreSQL database-owner connection (or DATABASE_URL if it uses that role), in the environment or in .env." >&2
   exit 1
 fi
 
@@ -52,7 +89,6 @@ GRANT ALL ON SCHEMA public TO CURRENT_USER;
 GRANT USAGE ON SCHEMA public TO PUBLIC;
 SQL
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 psql "$RESET_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$SCRIPT_DIR/migrations/0001_init.up.sql"
 
 psql "$RESET_DATABASE_URL" -X -v ON_ERROR_STOP=1 -v app_db_role="$APP_DATABASE_ROLE" <<'SQL'

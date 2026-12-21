@@ -85,7 +85,7 @@ For a deployed environment, use a strong secret from your platform's secret mana
 
 `set.sh` is a one-command fresh setup for testing. Stop the API before running it. It drops **every user-created schema and all data** in the target database, recreates the schema, grants the API role access, and provisions an administrator with an assigned facility. It does not check `APP_ENV`. Do not point it at a database whose data you need to keep. A database owner or superuser with permission to drop all user-created schemas is required.
 
-`set.sh` reads its settings from the shell environment, so load `.env` first. From the `apps/api` directory, add the database-owner connection to `.env` for local testing (or export it in the shell):
+`set.sh` loads `.env` itself, from the same directory as the script (`apps/api/.env`). Variables already set in your shell take precedence over values in the file. Set `ENV_FILE=/path/to/file` to use a different file. From `apps/api`, add the database-owner connection to `.env` for local testing (or export it in the shell):
 
 ```text
 BOOTSTRAP_DATABASE_URL='postgres://db_owner:password@host:5432/goodlife?sslmode=require'
@@ -94,7 +94,6 @@ BOOTSTRAP_DATABASE_URL='postgres://db_owner:password@host:5432/goodlife?sslmode=
 Then run:
 
 ```bash
-set -a; source .env; set +a
 bash ./set.sh
 ```
 
