@@ -9,6 +9,7 @@ import './help.css';
 export const metadata: Metadata = {
   title: 'GoodLife',
   description: 'GoodLife health management system',
+  icons: { icon: '/goodlife-symbol.png', apple: '/goodlife-symbol.png' },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

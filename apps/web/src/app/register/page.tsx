@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { FormEvent, useState } from 'react';
 import { apiRequest } from '../../lib/api';
+import { BrandLogo } from '../../components/brand-logo';
 
 export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
@@ -46,10 +47,10 @@ export default function RegisterPage() {
   }
 
   return <main className="auth-page">
-    <section className="auth-intro"><div className="auth-brand"><span className="brand-mark">+</span>GoodLife</div><div><p className="intro-kicker">PATIENT PORTAL</p><h1>Your care, in<br />one place.</h1><p>Create an account to manage appointments, prescriptions, lab results, and your health information.</p></div><div className="intro-note"><span>✓</span><div><strong>Set up in minutes.</strong><br />Your account will be linked to your medical record after verification at the facility.</div></div></section>
+    <section className="auth-intro"><div className="auth-brand"><BrandLogo className="brand-logo-on-dark" /></div><div><p className="intro-kicker">PATIENT PORTAL</p><h1>Your care, in<br />one place.</h1><p>Create an account to manage appointments, prescriptions, lab results, and your health information.</p></div><div className="intro-note"><span>✓</span><div><strong>Set up in minutes.</strong><br />Your account will be linked to your medical record after verification at the facility.</div></div></section>
     <section className="auth-form-wrap">
       <form className="auth-form" onSubmit={register}>
-        <div className="mobile-brand"><span className="brand-mark">+</span>GoodLife</div>
+        <div className="mobile-brand"><BrandLogo /></div>
         <div className="form-intro"><h2>Create your account</h2><p>Start managing your care online.</p></div>
         {error && <div className="form-error" role="alert">{error}</div>}
         <label>Full name <input name="name" type="text" autoComplete="name" required /></label>
