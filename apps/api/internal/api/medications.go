@@ -18,10 +18,14 @@ import (
 
 func (s *Server) registerMedicationRoutes(r chi.Router) {
 	r.Get("/drugs", s.requireDrugRead(s.listDrugs))
+	r.Post("/drugs/import", s.require(authz.BranchManage, s.importDrugCatalog))
 	r.Get("/inventory", s.require(authz.InventoryRead, s.listInventory))
 	r.Get("/inventory/alerts", s.require(authz.InventoryRead, s.inventoryAlerts))
 	r.Post("/inventory/receive", s.require(authz.InventoryManage, s.receiveStock))
 	r.Post("/inventory/{id}/adjust", s.require(authz.InventoryManage, s.adjustStock))
+	r.Get("/inventory/restock-requests", s.listRestockRequests)
+	r.Post("/inventory/restock-requests", s.createRestockRequest)
+	r.Patch("/inventory/restock-requests/{id}", s.require(authz.BranchManage, s.updateRestockRequest))
 	r.Get("/prescriptions", s.requirePrescriptionRead(s.listPrescriptions))
 	r.Get("/prescriptions/{id}", s.requirePrescriptionRead(s.getPrescription))
 	r.Post("/visits/{id}/prescriptions:validate", s.require(authz.PrescriptionCreate, s.validatePrescription))
@@ -30,8 +34,9 @@ func (s *Server) registerMedicationRoutes(r chi.Router) {
 }
 
 func (s *Server) listDrugs(w http.ResponseWriter, r *http.Request) {
+	identityValue, _ := identity.From(r.Context())
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
-	rows, err := s.DB.Query(r.Context(), `select id,name,generic_name,form,strength,active from medications.drugs where active and ($1='' or name ilike '%'||$1||'%' or generic_name ilike '%'||$1||'%') order by name limit 100`, q)
+	rows, err := s.DB.Query(r.Context(), `select d.id,d.name,d.generic_name,d.form,d.strength,d.active from medications.drugs d where d.active and ($1='' or d.name ilike '%'||$1||'%' or d.generic_name ilike '%'||$1||'%') and (exists(select 1 from medications.branch_drugs bd where bd.drug_id=d.id and bd.branch_id=$2) or exists(select 1 from medications.inventory_batches b where b.drug_id=d.id and b.branch_id=$2 and b.quantity_on_hand>0)) order by d.name limit 100`, q, identityValue.ActiveBranch)
 	if err != nil {
 		writeDBError(w, err)
 		return
@@ -123,6 +128,10 @@ func (s *Server) receiveStock(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback(r.Context())
+	if _, err = tx.Exec(r.Context(), `insert into medications.branch_drugs(branch_id,drug_id,added_by) values($1,$2,$3) on conflict(branch_id,drug_id) do nothing`, id.ActiveBranch, in.DrugID, id.UserID); err != nil {
+		writeDBError(w, err)
+		return
+	}
 	batchID := uuid.New()
 	err = tx.QueryRow(r.Context(), `insert into medications.inventory_batches(id,branch_id,drug_id,batch_no,expiry_date,quantity_on_hand,reorder_level) values($1,$2,$3,$4,$5,$6,$7) on conflict(branch_id,drug_id,batch_no) do update set quantity_on_hand=medications.inventory_batches.quantity_on_hand+excluded.quantity_on_hand,reorder_level=excluded.reorder_level,expiry_date=excluded.expiry_date,version=medications.inventory_batches.version+1,updated_at=now() returning id`, batchID, id.ActiveBranch, in.DrugID, strings.TrimSpace(in.BatchNo), expiry, in.Quantity, in.ReorderLevel).Scan(&batchID)
 	if err != nil {

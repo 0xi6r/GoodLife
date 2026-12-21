@@ -54,14 +54,16 @@ Use credentials and TLS settings appropriate for your environment. Keep secrets 
 set -a; source .env; set +a
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0001_init.up.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0002_user_profile_photos.up.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0003_medicine_catalog_restock.up.sql
 ```
 
 `set -a` exports every variable the file defines, and `set +a` turns that off again. The variables last only for the current shell session.
 
-For an existing database, apply only new migrations that have not already been run. For example, to add profile photo support, run `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0002_user_profile_photos.up.sql`. If the API uses a separate database role from the migration owner, grant it access to the new table:
+For an existing database, apply only new migrations that have not already been run. Apply migrations `0002` and `0003` in order if neither has been run. If the API uses a separate database role from the migration owner, grant it access to new tables:
 
 ```sql
 GRANT SELECT, INSERT, UPDATE, DELETE ON auth.user_profile_photos TO goodlife_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA medications TO goodlife_app;
 ```
 
 Replace `goodlife_app` with the role in the API's `DATABASE_URL`.
