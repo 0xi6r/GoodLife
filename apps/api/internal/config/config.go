@@ -1,10 +1,13 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strconv"
 	"time"
+
+	"github.com/joho/godotenv"
 )
 
 type Config struct {
@@ -20,6 +23,13 @@ type Config struct {
 }
 
 func Load() (Config, error) {
+	// Load variables from a .env file in the working directory.
+	// A missing file is fine. Variables already set in the environment
+	// take precedence over values in the file.
+	if err := godotenv.Load(); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return Config{}, fmt.Errorf("reading .env: %w", err)
+	}
+
 	c := Config{Environment: env("APP_ENV", "development"), HTTPAddr: env("HTTP_ADDR", ":8080"), DatabaseURL: os.Getenv("DATABASE_URL"), CookieDomain: os.Getenv("COOKIE_DOMAIN"), AccessTokenTTL: 15 * time.Minute, RefreshTokenTTL: 7 * 24 * time.Hour, AuthRateLimit: 10}
 	key := os.Getenv("JWT_SIGNING_KEY")
 	if c.DatabaseURL == "" {
