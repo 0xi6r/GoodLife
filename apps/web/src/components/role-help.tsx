@@ -55,6 +55,15 @@ const help: Record<Role, HelpContent> = {
     ],
     faqs: [['What does order age mean?', 'It shows how long an order has been active, helping the team identify delayed work.'], ['Can I release a result immediately?', 'Release timing follows your laboratory quality and clinical review process.'], ['How do I report a critical value?', 'Follow the facility’s critical-result escalation procedure and document the required action.']],
   },
+  insurance: {
+    label: 'Claims workspace', intro: 'Review submitted claims, record decisions, and track settlement.', notice: 'Use claim information only for authorised coverage and payment decisions.',
+    quickStart: ['Review submitted claims in the queue.', 'Check claim items and supporting visit details.', 'Record a decision with a reason when required.'],
+    guides: [
+      { title: 'Review a claim', summary: 'Check the claim details before making a decision.', steps: ['Open Claims and select a submitted claim.', 'Review the visit, policy, billed items, and totals.', 'Submit or decide the claim according to your organisation’s process.'], note: 'Request clarification through approved channels when information is incomplete.' },
+      { title: 'Record decisions and payment', summary: 'Keep claim outcomes and settlement status current.', steps: ['Approve or reject a submitted claim.', 'Include a clear reason when rejecting.', 'Mark an approved claim paid after settlement is confirmed.'], note: 'Claim actions are recorded in the audit trail.' },
+    ],
+    faqs: [['Why can’t I see a claim?', 'Claims are limited by your role and organisation access.'], ['Can I change a decision?', 'Follow your organisation’s claim correction process.'], ['When should I mark a claim paid?', 'Only after settlement has been confirmed.']],
+  },
   admin: {
     label: 'Administration workspace', intro: 'A secure guide to managing access, facility configuration, oversight, and operational accountability.', notice: 'Administrative access is powerful. Use it only for authorised operational tasks and keep every change accountable.',
     quickStart: ['Review the operations overview and items needing attention.', 'Invite staff with the least access needed for their role.', 'Use the audit trail to investigate changes, not personal curiosity.'],
