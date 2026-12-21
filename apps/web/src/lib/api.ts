@@ -28,6 +28,10 @@ export class ApiError extends Error {
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const { authenticated = true, headers: requestHeaders, body, ...requestOptions } = options;
   const headers = new Headers(requestHeaders);
+  headers.set('Accept', 'application/json');
+  // The current test backend uses ngrok's free endpoint, which can return an
+  // HTML warning page unless the request identifies itself as API traffic.
+  headers.set('ngrok-skip-browser-warning', 'true');
   if (body !== undefined) headers.set('Content-Type', 'application/json');
 
   if (authenticated && typeof window !== 'undefined') {
@@ -44,16 +48,25 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     credentials: 'include',
   });
 
+  const contentType = response.headers.get('content-type') || '';
   if (!response.ok) {
-    const problem = (await response.json().catch(() => ({}))) as ApiProblem;
+    const problem = contentType.includes('json')
+      ? ((await response.json().catch(() => ({}))) as ApiProblem)
+      : {};
     throw new ApiError(
       response.status,
-      problem.detail || problem.title || 'The request could not be completed.',
+      problem.detail || problem.title || `The API returned HTTP ${response.status} without a JSON error response.`,
       problem.code,
     );
   }
 
   if (response.status === 204) return undefined as T;
+  if (!contentType.includes('json')) {
+    throw new ApiError(
+      response.status,
+      'The API returned HTML instead of JSON. Check the ngrok warning page and the configured backend URL.',
+    );
+  }
   return (await response.json()) as T;
 }
 
