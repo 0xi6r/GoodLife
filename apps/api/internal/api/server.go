@@ -52,6 +52,9 @@ func New(db *pgxpool.Pool, cfg config.Config, logger *slog.Logger) http.Handler 
 		api.Group(func(secure chi.Router) {
 			secure.Use(s.authenticate)
 			secure.Get("/me", s.me)
+			secure.Get("/me/photo", s.getProfilePhoto)
+			secure.Put("/me/photo", s.putProfilePhoto)
+			secure.Delete("/me/photo", s.deleteProfilePhoto)
 			s.registerAdminRoutes(secure)
 			s.registerEHRRoutes(secure)
 			s.registerAppointmentRoutes(secure)

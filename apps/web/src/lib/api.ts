@@ -9,6 +9,8 @@ export type Profile = {
   permissions: string[];
   patient_id: string | null;
   verified: boolean | null;
+  photo_url: string | null;
+  photo_updated_at: string | null;
 };
 
 type ApiRequestOptions = Omit<RequestInit, 'body'> & {
@@ -39,10 +41,15 @@ function apiHeaders(requestHeaders?: HeadersInit): Headers {
   return headers;
 }
 
+function isMultipartBody(body: unknown): body is FormData {
+  return typeof FormData !== 'undefined' && body instanceof FormData;
+}
+
 async function request(path: string, options: ApiRequestOptions, retried: boolean): Promise<Response> {
   const { authenticated = true, headers: requestHeaders, body, ...requestOptions } = options;
   const headers = apiHeaders(requestHeaders);
-  if (body !== undefined) headers.set('Content-Type', 'application/json');
+  const multipart = isMultipartBody(body);
+  if (body !== undefined && !multipart) headers.set('Content-Type', 'application/json');
 
   if (authenticated && typeof window !== 'undefined') {
     const token = window.sessionStorage.getItem(ACCESS_TOKEN_KEY);
@@ -54,7 +61,7 @@ async function request(path: string, options: ApiRequestOptions, retried: boolea
   const response = await fetch(`${API_ROOT}${path}`, {
     ...requestOptions,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : isMultipartBody(body) ? body : JSON.stringify(body),
     credentials: 'include',
   });
 
@@ -73,6 +80,18 @@ async function request(path: string, options: ApiRequestOptions, retried: boolea
   }
 
   return response;
+}
+
+export async function apiBlobRequest(path: string, options: ApiRequestOptions = {}): Promise<Blob> {
+  const response = await request(path, options, false);
+  if (!response.ok) {
+    const contentType = response.headers.get('content-type') || '';
+    const problem = contentType.includes('json')
+      ? ((await response.json().catch(() => ({}))) as ApiProblem)
+      : {};
+    throw new ApiError(response.status, problem.detail || problem.title || `The API returned HTTP ${response.status}.`, problem.code);
+  }
+  return response.blob();
 }
 
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {

@@ -90,6 +90,7 @@ GRANT USAGE ON SCHEMA public TO PUBLIC;
 SQL
 
 psql "$RESET_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$SCRIPT_DIR/migrations/0001_init.up.sql"
+psql "$RESET_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$SCRIPT_DIR/migrations/0002_user_profile_photos.up.sql"
 
 psql "$RESET_DATABASE_URL" -X -v ON_ERROR_STOP=1 -v app_db_role="$APP_DATABASE_ROLE" <<'SQL'
 SELECT format('GRANT USAGE ON SCHEMA %I TO %I', schema_name, :'app_db_role')

@@ -3,6 +3,7 @@
 import { notFound } from 'next/navigation';
 import { AppShell } from '../../../components/app-shell';
 import { ApiState, formatDate, StatusPill, useApiData, type ApiList } from '../../../components/api-data';
+import { ProfilePhotoManager } from '../../../components/profile-photo';
 import type { Profile } from '../../../lib/api';
 
 type Visit={id:string;branch_id:string;provider_id:string;status:string;started_at:string;closed_at:string|null};
@@ -42,5 +43,5 @@ export default function PatientFeature({params}:{params:{screen:string}}){
 }
 
 function ProfileCard({profile,loading,error,onRetry}:{profile:Profile|null;loading:boolean;error:string;onRetry:()=>void}){
-  return <div className="api-record-list"><ApiState loading={loading} error={error} onRetry={onRetry}/>{profile&&<><div className="profile-row"><span>Full name</span><strong>{profile.full_name}</strong></div><div className="profile-row"><span>Email</span><strong>{profile.email}</strong></div><div className="profile-row"><span>Patient record</span><strong>{profile.patient_id?'Linked':'Not linked'}</strong></div><p className="muted">Contact your care facility to update patient-record demographics or link a medical record.</p></>}</div>;
+  return <div className="api-record-list"><ApiState loading={loading} error={error} onRetry={onRetry}/>{profile&&<><ProfilePhotoManager profile={profile} onUpdated={onRetry}/><div className="profile-row"><span>Full name</span><strong>{profile.full_name}</strong></div><div className="profile-row"><span>Email</span><strong>{profile.email}</strong></div><div className="profile-row"><span>Patient record</span><strong>{profile.patient_id?'Linked':'Not linked'}</strong></div><p className="muted">Contact your care facility to update patient-record demographics or link a medical record.</p></>}</div>;
 }

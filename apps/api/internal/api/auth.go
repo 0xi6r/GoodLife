@@ -277,7 +277,17 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 		_ = s.DB.QueryRow(r.Context(), `select exists(select 1 from ehr.patients where user_id=$1)`, id.UserID).Scan(&exists)
 		verified = &exists
 	}
-	httpx.WriteJSON(w, 200, map[string]any{"id": id.UserID, "full_name": fullName, "email": email, "role": id.Role, "branches": branches, "permissions": authz.List(id.Role), "patient_id": nilUUID(id.PatientID), "verified": verified})
+	var photoUpdatedAt *time.Time
+	photoErr := s.DB.QueryRow(r.Context(), `select updated_at from auth.user_profile_photos where user_id=$1`, id.UserID).Scan(&photoUpdatedAt)
+	if photoErr != nil && !errors.Is(photoErr, pgx.ErrNoRows) {
+		writeDBError(w, photoErr)
+		return
+	}
+	var photoURL any
+	if photoUpdatedAt != nil {
+		photoURL = "/api/v1/me/photo"
+	}
+	httpx.WriteJSON(w, 200, map[string]any{"id": id.UserID, "full_name": fullName, "email": email, "role": id.Role, "branches": branches, "permissions": authz.List(id.Role), "patient_id": nilUUID(id.PatientID), "verified": verified, "photo_url": photoURL, "photo_updated_at": photoUpdatedAt})
 }
 func nilUUID(id uuid.UUID) any {
 	if id == uuid.Nil {

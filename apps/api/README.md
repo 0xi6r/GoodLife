@@ -48,16 +48,25 @@ Use credentials and TLS settings appropriate for your environment. Keep secrets 
 
 ## 2. Apply the schema
 
-`psql` does not read `.env`, so load the file into your shell first, then apply the initial migration from `apps/api`:
+`psql` does not read `.env`, so load the file into your shell first. On a fresh database, apply the migrations from `apps/api`:
 
 ```bash
 set -a; source .env; set +a
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0001_init.up.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0002_user_profile_photos.up.sql
 ```
 
 `set -a` exports every variable the file defines, and `set +a` turns that off again. The variables last only for the current shell session.
 
-This creates the application schemas and tables. It intentionally adds no sample users, patients, facilities, catalogue entries, or other demo records. The down migration drops all application schemas and their data; use it only when deliberately resetting a disposable database.
+For an existing database, apply only new migrations that have not already been run. For example, to add profile photo support, run `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0002_user_profile_photos.up.sql`. If the API uses a separate database role from the migration owner, grant it access to the new table:
+
+```sql
+GRANT SELECT, INSERT, UPDATE, DELETE ON auth.user_profile_photos TO goodlife_app;
+```
+
+Replace `goodlife_app` with the role in the API's `DATABASE_URL`.
+
+This creates the application schemas and tables, including private profile photo storage. Apply later numbered migrations in order when updating an existing database. It intentionally adds no sample users, patients, facilities, catalogue entries, or other demo records. The down migration drops all application schemas and their data; use it only when deliberately resetting a disposable database.
 
 When using the full reset script in step 4, you do not need to apply this migration manually; the script drops and recreates the schema itself.
 
@@ -185,4 +194,4 @@ Protected API routes are under `/api/v1`. Staff requests must include a bearer a
 
 ## Current scope and integration notes
 
-The initial API includes authentication, user and facility administration, patient records, visits and notes, appointments, vitals, prescriptions and inventory, laboratory orders and results, insurance claims, audit logs, and notifications. There are no external payment, insurer, messaging, or file-storage adapters yet. Backend deployment URLs and frontend connection details should be configured once those environments are provided.
+The initial API includes authentication, user and facility administration, patient records, visits and notes, appointments, vitals, prescriptions and inventory, laboratory orders and results, insurance claims, audit logs, notifications, and private profile photos stored in PostgreSQL. There are no external payment, insurer, messaging, or file-storage adapters yet. Backend deployment URLs and frontend connection details should be configured once those environments are provided.

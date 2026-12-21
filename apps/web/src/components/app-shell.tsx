@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { apiRequest, clearLoginSession, getActiveBranch, hasAccessToken, setActiveBranch, type Profile } from '../lib/api';
+import { ProfilePhoto } from './profile-photo';
 
 export type Role = 'patient' | 'doctor' | 'nurse' | 'pharmacy' | 'lab' | 'admin' | 'insurance';
 
@@ -14,7 +15,7 @@ const navigation: Record<Role, Array<{ label: string; href: string; icon: string
     { label: 'Visits', href: '/patient/visits', icon: '▤' },
     { label: 'Medications', href: '/patient/medications', icon: '⊞' },
     { label: 'Claims', href: '/patient/insurance', icon: '◇' },
-    { label: 'Profile', href: '/patient/profile', icon: '◉' },
+    { label: 'Profile', href: '/profile', icon: '◉' },
   ],
   doctor: [
     { label: 'Today', href: '/doctor', icon: '⌂' },
@@ -126,7 +127,6 @@ export function AppShell({ role, title, action, children }: { role: Role; title:
 
   const staff = role !== 'patient';
   const items = navigation[role];
-  const initials = profile.full_name.split(/\s+/).filter(Boolean).map((part) => part[0]).slice(0, 2).join('').toUpperCase();
   const selectedBranch = profile.branches.find((branch) => branch.id === activeBranch);
 
   return <div className={`app-shell ${role}`}>
@@ -136,7 +136,8 @@ export function AppShell({ role, title, action, children }: { role: Role; title:
       {staff && <label className="branch-select-label"><span className="sr-only">Active facility</span><select className="branch-select" aria-label="Active facility" value={activeBranch} onChange={(event) => changeBranch(event.target.value)} disabled={switching || profile.branches.length < 2}>{profile.branches.map((branch) => <option value={branch.id} key={branch.id}>{branch.name}</option>)}</select></label>}
       <div className="top-actions">
         <Link className="icon-button notification" href="/notifications" aria-label="Notifications">♧</Link>
-        <div className="avatar-button"><span className="avatar">{initials}</span><span className="user-name">{profile.full_name}</span><span aria-hidden>⌄</span><button className="account-signout" onClick={signOut}>Sign out</button></div>
+        <Link className="avatar-button" href="/profile" aria-label="Open your profile"><ProfilePhoto profile={profile} className="avatar" /><span className="user-name">{profile.full_name}</span></Link>
+        <button className="account-signout" onClick={signOut}>Sign out</button>
       </div>
     </header>
     <aside className={`sidebar ${open ? 'open' : ''}`} aria-label="Main navigation">
