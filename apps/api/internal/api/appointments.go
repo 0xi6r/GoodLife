@@ -15,6 +15,8 @@ import (
 )
 
 func (s *Server) registerAppointmentRoutes(r chi.Router) {
+	r.Get("/facilities", s.listFacilities)
+	r.Get("/providers", s.listProviders)
 	r.Get("/providers/{id}/availability", s.availability)
 	r.Get("/appointments", s.listAppointments)
 	r.Post("/appointments", s.bookAppointment)
@@ -23,6 +25,26 @@ func (s *Server) registerAppointmentRoutes(r chi.Router) {
 	r.Post("/appointments/{id}/check-in", s.require(authz.AppointmentManage, s.changeAppointment("checked_in")))
 	r.Post("/appointments/{id}/no-show", s.require(authz.AppointmentManage, s.changeAppointment("no_show")))
 	r.Post("/appointments/{id}/cancel", s.cancelAppointment)
+}
+
+func (s *Server) listFacilities(w http.ResponseWriter, r *http.Request) {
+	rows, err := s.DB.Query(r.Context(), `select id,name,timezone from admin.branches where active order by name`)
+	if err != nil { writeDBError(w, err); return }
+	defer rows.Close()
+	data := []map[string]any{}
+	for rows.Next() { var id uuid.UUID; var name, timezone string; if err = rows.Scan(&id,&name,&timezone); err != nil { writeDBError(w,err); return }; data=append(data,map[string]any{"id":id,"name":name,"timezone":timezone}) }
+	httpx.WriteJSON(w,200,map[string]any{"data":data,"next_cursor":nil})
+}
+
+func (s *Server) listProviders(w http.ResponseWriter, r *http.Request) {
+	branchID, err := uuid.Parse(r.URL.Query().Get("branch_id"))
+	if err != nil { httpx.WriteProblem(w,400,"invalid_branch","Invalid facility","Provide a valid branch_id"); return }
+	identityValue,_ := identity.From(r.Context())
+	if identityValue.Role != identity.Patient && branchID != identityValue.ActiveBranch { httpx.WriteProblem(w,403,"invalid_branch","Forbidden","Choose your active facility"); return }
+	rows,err:=s.DB.Query(r.Context(),`select distinct u.id,u.full_name,b.id,b.name from appointments.provider_schedules ps join auth.users u on u.id=ps.provider_id join auth.user_branches ub on ub.user_id=u.id and ub.branch_id=ps.branch_id join admin.branches b on b.id=ps.branch_id where ps.branch_id=$1 and ps.active and u.role='doctor' and u.status='active' and b.active order by u.full_name`,branchID)
+	if err!=nil { writeDBError(w,err); return }; defer rows.Close(); data:=[]map[string]any{}
+	for rows.Next(){var provider,branch uuid.UUID;var name,branchName string;if err=rows.Scan(&provider,&name,&branch,&branchName);err!=nil{writeDBError(w,err);return};data=append(data,map[string]any{"id":provider,"full_name":name,"branch_id":branch,"branch_name":branchName})}
+	httpx.WriteJSON(w,200,map[string]any{"data":data,"next_cursor":nil})
 }
 
 func (s *Server) availability(w http.ResponseWriter, r *http.Request) {

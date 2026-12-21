@@ -1,0 +1,11 @@
+'use client';
+
+import { AppShell, type Role } from '../../components/app-shell';
+import { ApiState, formatDate, useApiData, type ApiList } from '../../components/api-data';
+import { apiRequest, type Profile } from '../../lib/api';
+import { useState } from 'react';
+
+type Notification={id:string;kind:string;title:string;body:string|null;ref_type:string|null;ref_id:string|null;read_at:string|null;created_at:string};
+const roles:Record<string,Role>={patient:'patient',doctor:'doctor',nurse:'nurse',pharmacist:'pharmacy',lab:'lab',admin:'admin',insurance:'insurance'};
+
+export default function NotificationsPage(){const profile=useApiData<Profile>('/me');const notifications=useApiData<ApiList<Notification>>('/notifications');const [message,setMessage]=useState('');const role=profile.data?roles[profile.data.role]:'patient';async function mark(id:string){try{await apiRequest(`/notifications/${id}/read`,{method:'POST'});notifications.reload()}catch(error){setMessage(error instanceof Error?error.message:'Notification could not be updated.')}}async function markAll(){try{await apiRequest('/notifications/read-all',{method:'POST'});notifications.reload()}catch(error){setMessage(error instanceof Error?error.message:'Notifications could not be updated.')}}return <AppShell role={role} title="Notifications" action={<button className="button button-secondary" onClick={markAll}>Mark all read</button>}>{message&&<div className="api-alert" role="alert">{message}</div>}<section className="card table-card"><ApiState loading={notifications.loading||profile.loading} error={notifications.error||profile.error} empty={!notifications.loading&&!notifications.error&&!notifications.data?.data.length} onRetry={()=>{notifications.reload();profile.reload()}}/><div className="api-record-list">{(notifications.data?.data||[]).map(item=><article className={`api-record card ${item.read_at?'':'unread'}`} key={item.id}><div><strong>{item.title}</strong><small>{item.kind.replaceAll('_',' ')} · {formatDate(item.created_at,true)}</small>{item.body&&<p>{item.body}</p>}</div>{!item.read_at&&<button className="button button-secondary button-small" onClick={()=>mark(item.id)}>Mark read</button>}</article>)}</div></section></AppShell>}

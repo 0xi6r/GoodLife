@@ -15,6 +15,7 @@ const roleRoutes: Record<string, string> = {
   pharmacist: '/pharmacy',
   lab: '/lab',
   admin: '/admin',
+  insurance: '/insurance',
 };
 
 export default function LoginPage() {

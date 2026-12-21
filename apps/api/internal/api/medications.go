@@ -17,13 +17,13 @@ import (
 )
 
 func (s *Server) registerMedicationRoutes(r chi.Router) {
-	r.Get("/drugs", s.require(authz.InventoryRead, s.listDrugs))
+	r.Get("/drugs", s.requireDrugRead(s.listDrugs))
 	r.Get("/inventory", s.require(authz.InventoryRead, s.listInventory))
 	r.Get("/inventory/alerts", s.require(authz.InventoryRead, s.inventoryAlerts))
 	r.Post("/inventory/receive", s.require(authz.InventoryManage, s.receiveStock))
 	r.Post("/inventory/{id}/adjust", s.require(authz.InventoryManage, s.adjustStock))
-	r.Get("/prescriptions", s.require(authz.PrescriptionRead, s.listPrescriptions))
-	r.Get("/prescriptions/{id}", s.require(authz.PrescriptionRead, s.getPrescription))
+	r.Get("/prescriptions", s.requirePrescriptionRead(s.listPrescriptions))
+	r.Get("/prescriptions/{id}", s.requirePrescriptionRead(s.getPrescription))
 	r.Post("/visits/{id}/prescriptions:validate", s.require(authz.PrescriptionCreate, s.validatePrescription))
 	r.Post("/visits/{id}/prescriptions", s.require(authz.PrescriptionCreate, s.createPrescription))
 	r.Post("/prescriptions/{id}/dispense", s.require(authz.Dispense, s.dispense))

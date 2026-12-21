@@ -169,6 +169,28 @@ func (s *Server) requireLabRead(next http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
+func (s *Server) requirePrescriptionRead(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, ok := identity.From(r.Context())
+		if !ok || (!authz.Allows(id.Role, authz.PrescriptionRead) && !authz.Allows(id.Role, authz.PatientReadOwn)) {
+			httpx.WriteProblem(w, 403, "forbidden", "Forbidden", "Your role is not permitted to view prescriptions")
+			return
+		}
+		next(w, r)
+	}
+}
+
+func (s *Server) requireDrugRead(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, ok := identity.From(r.Context())
+		if !ok || (!authz.Allows(id.Role, authz.InventoryRead) && !authz.Allows(id.Role, authz.PrescriptionCreate)) {
+			httpx.WriteProblem(w, 403, "forbidden", "Forbidden", "Your role is not permitted to view the medicine catalogue")
+			return
+		}
+		next(w, r)
+	}
+}
+
 func (s *Server) audit(ctx context.Context, id identity.Identity, action, resource string, patientID uuid.UUID, outcome string) error {
 	_, err := s.DB.Exec(ctx, `insert into audit.audit_log(id,at,actor_id,actor_role,action,resource_type,resource_id,patient_id,branch_id,request_id,outcome) values($1,now(),$2,$3,$4,$5,nullif($6,'')::uuid,nullif($7,'00000000-0000-0000-0000-000000000000'),nullif($8,'00000000-0000-0000-0000-000000000000'),$9,$10)`, uuid.New(), id.UserID, string(id.Role), action, resource, "", patientID, id.ActiveBranch, "", outcome)
 	return err

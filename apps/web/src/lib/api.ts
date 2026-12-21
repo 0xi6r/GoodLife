@@ -1,7 +1,14 @@
-export type ApiProblem = {
-  title?: string;
-  detail?: string;
-  code?: string;
+export type ApiProblem = { title?: string; detail?: string; code?: string };
+export type Branch = { id: string; name: string; timezone: string };
+export type Profile = {
+  id: string;
+  full_name: string;
+  email: string;
+  role: string;
+  branches: Branch[];
+  permissions: string[];
+  patient_id: string | null;
+  verified: boolean | null;
 };
 
 type ApiRequestOptions = Omit<RequestInit, 'body'> & {
@@ -25,13 +32,16 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
-  const { authenticated = true, headers: requestHeaders, body, ...requestOptions } = options;
+function apiHeaders(requestHeaders?: HeadersInit): Headers {
   const headers = new Headers(requestHeaders);
   headers.set('Accept', 'application/json');
-  // The current test backend uses ngrok's free endpoint, which can return an
-  // HTML warning page unless the request identifies itself as API traffic.
   headers.set('ngrok-skip-browser-warning', 'true');
+  return headers;
+}
+
+async function request(path: string, options: ApiRequestOptions, retried: boolean): Promise<Response> {
+  const { authenticated = true, headers: requestHeaders, body, ...requestOptions } = options;
+  const headers = apiHeaders(requestHeaders);
   if (body !== undefined) headers.set('Content-Type', 'application/json');
 
   if (authenticated && typeof window !== 'undefined') {
@@ -48,26 +58,60 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     credentials: 'include',
   });
 
+  if (response.status === 401 && authenticated && !retried && hasAccessToken()) {
+    const refresh = await fetch(`${API_ROOT}/auth/refresh`, {
+      method: 'POST',
+      headers: apiHeaders(),
+      credentials: 'include',
+    });
+    if (refresh.ok) {
+      const session = (await refresh.json()) as { access_token: string };
+      saveLoginSession(session.access_token);
+      return request(path, options, true);
+    }
+    clearLoginSession();
+  }
+
+  return response;
+}
+
+export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  const response = await request(path, options, false);
   const contentType = response.headers.get('content-type') || '';
+
   if (!response.ok) {
+    const rawBody = contentType.includes('json') ? '' : await response.text().catch(() => '');
     const problem = contentType.includes('json')
       ? ((await response.json().catch(() => ({}))) as ApiProblem)
       : {};
+    const htmlResponse = /<\s*!doctype\s+html|<\s*html/i.test(rawBody);
     throw new ApiError(
       response.status,
-      problem.detail || problem.title || `The API returned HTTP ${response.status} without a JSON error response.`,
+      problem.detail || problem.title || (htmlResponse
+        ? `The API request reached an HTML page instead of the backend (HTTP ${response.status}). Check GOODLIFE_API_URL and the backend /api/v1 route.`
+        : `The API returned HTTP ${response.status} without a JSON error response.`),
       problem.code,
     );
   }
 
   if (response.status === 204) return undefined as T;
   if (!contentType.includes('json')) {
-    throw new ApiError(
-      response.status,
-      'The API returned HTML instead of JSON. Check the ngrok warning page and the configured backend URL.',
-    );
+    throw new ApiError(response.status, 'The API returned a non-JSON response. Check GOODLIFE_API_URL and confirm the backend is serving /api/v1 routes.');
   }
   return (await response.json()) as T;
+}
+
+export function hasAccessToken(): boolean {
+  return typeof window !== 'undefined' && Boolean(window.sessionStorage.getItem(ACCESS_TOKEN_KEY));
+}
+
+export function getActiveBranch(): string {
+  return typeof window === 'undefined' ? '' : window.sessionStorage.getItem(ACTIVE_BRANCH_KEY) || '';
+}
+
+export function setActiveBranch(branchID: string): void {
+  if (typeof window === 'undefined') return;
+  window.sessionStorage.setItem(ACTIVE_BRANCH_KEY, branchID);
 }
 
 export function saveLoginSession(accessToken: string): void {
@@ -76,18 +120,14 @@ export function saveLoginSession(accessToken: string): void {
 
   const base64Payload = payload.replace(/-/g, '+').replace(/_/g, '/');
   const paddedPayload = base64Payload.padEnd(Math.ceil(base64Payload.length / 4) * 4, '=');
-  const claims = JSON.parse(window.atob(paddedPayload)) as {
-    branches?: string[];
-  };
+  const claims = JSON.parse(window.atob(paddedPayload)) as { branches?: string[] };
   window.sessionStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-  if (claims.branches?.[0]) {
-    window.sessionStorage.setItem(ACTIVE_BRANCH_KEY, claims.branches[0]);
-  } else {
-    window.sessionStorage.removeItem(ACTIVE_BRANCH_KEY);
-  }
+  if (claims.branches?.[0]) setActiveBranch(claims.branches[0]);
+  else window.sessionStorage.removeItem(ACTIVE_BRANCH_KEY);
 }
 
 export function clearLoginSession(): void {
+  if (typeof window === 'undefined') return;
   window.sessionStorage.removeItem(ACCESS_TOKEN_KEY);
   window.sessionStorage.removeItem(ACTIVE_BRANCH_KEY);
 }
