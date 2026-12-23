@@ -18,6 +18,9 @@ func (s *Server) registerAdminRoutes(r chi.Router) {
 	r.Get("/users", s.require(authz.UserManage, s.listUsers))
 	r.Post("/users", s.require(authz.UserManage, s.createStaff))
 	r.Patch("/users/{id}", s.require(authz.UserManage, s.updateUser))
+	r.Get("/users/{id}/photo", s.require(authz.UserManage, s.getUserPhoto))
+	r.Put("/users/{id}/photo", s.require(authz.UserManage, s.putUserPhoto))
+	r.Delete("/users/{id}/photo", s.require(authz.UserManage, s.deleteUserPhoto))
 	r.Post("/users/{id}/unlock", s.require(authz.UserManage, s.unlockUser))
 	r.Get("/branches", s.require(authz.BranchManage, s.listBranches))
 	r.Post("/branches", s.require(authz.BranchManage, s.createBranch))
@@ -96,7 +99,7 @@ func uniqueUUIDs(input []uuid.UUID) []uuid.UUID {
 	return out
 }
 func (s *Server) listUsers(w http.ResponseWriter, r *http.Request) {
-	rows, err := s.DB.Query(r.Context(), `select u.id,u.full_name,u.email,u.phone,u.role,u.status,u.must_change_password,u.created_at,coalesce(array_agg(ub.branch_id) filter(where ub.branch_id is not null),'{}') from auth.users u left join auth.user_branches ub on ub.user_id=u.id group by u.id order by u.created_at desc limit 200`)
+	rows, err := s.DB.Query(r.Context(), `select u.id,u.full_name,u.email,u.phone,u.role,u.status,u.must_change_password,u.created_at,coalesce(array_agg(ub.branch_id) filter(where ub.branch_id is not null),'{}'),p.updated_at from auth.users u left join auth.user_branches ub on ub.user_id=u.id left join auth.user_profile_photos p on p.user_id=u.id group by u.id,p.updated_at order by u.created_at desc limit 200`)
 	if err != nil {
 		writeDBError(w, err)
 		return
@@ -111,16 +114,20 @@ func (s *Server) listUsers(w http.ResponseWriter, r *http.Request) {
 		var mustChange bool
 		var created time.Time
 		var branches []uuid.UUID
-		if err = rows.Scan(&id, &name, &email, &phone, &role, &status, &mustChange, &created, &branches); err != nil {
+		var photoUpdatedAt *time.Time
+		if err = rows.Scan(&id, &name, &email, &phone, &role, &status, &mustChange, &created, &branches, &photoUpdatedAt); err != nil {
 			writeDBError(w, err)
 			return
 		}
-		data = append(data, map[string]any{"id": id, "full_name": name, "email": email, "phone": phone, "role": role, "status": status, "must_change_password": mustChange, "branch_ids": branches, "created_at": created})
+		var photoURL any
+		if photoUpdatedAt != nil { photoURL = "/api/v1/users/" + id.String() + "/photo" }
+		data = append(data, map[string]any{"id": id, "full_name": name, "email": email, "phone": phone, "role": role, "status": status, "must_change_password": mustChange, "branch_ids": branches, "created_at": created, "photo_url": photoURL, "photo_updated_at": photoUpdatedAt})
 	}
 	httpx.WriteJSON(w, 200, map[string]any{"data": data, "next_cursor": nil})
 }
 
 type updateUserRequest struct {
+	Email     *string        `json:"email"`
 	Role      *identity.Role `json:"role"`
 	Status    *string        `json:"status"`
 	BranchIDs *[]uuid.UUID   `json:"branch_ids"`
@@ -138,8 +145,16 @@ func (s *Server) updateUser(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteProblem(w, 400, "invalid_json", "Invalid request", "Request body is invalid")
 		return
 	}
-	if in.Role != nil && !validStaffRole(*in.Role) {
+	if in.Role != nil && !validStaffRole(*in.Role) && *in.Role != identity.Patient {
 		httpx.WriteProblem(w, 400, "invalid_role", "Invalid role", "Role cannot be assigned")
+		return
+	}
+	if in.Email != nil && (!strings.Contains(strings.TrimSpace(*in.Email), "@") || len(strings.TrimSpace(*in.Email)) > 254) {
+		httpx.WriteProblem(w, 400, "invalid_email", "Invalid email", "Provide a valid email address")
+		return
+	}
+	if in.FullName != nil && strings.TrimSpace(*in.FullName) == "" {
+		httpx.WriteProblem(w, 400, "invalid_name", "Invalid name", "Name cannot be empty")
 		return
 	}
 	if in.Status != nil && *in.Status != "active" && *in.Status != "disabled" {
@@ -152,7 +167,7 @@ func (s *Server) updateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback(r.Context())
-	tag, err := tx.Exec(r.Context(), `update auth.users set role=coalesce($2,role),status=coalesce($3,status),full_name=coalesce($4,full_name),phone=coalesce($5,phone),locked_until=case when $3='disabled' then locked_until else null end,updated_at=now() where id=$1 and role<>'patient'`, id, roleString(in.Role), in.Status, in.FullName, in.Phone)
+	tag, err := tx.Exec(r.Context(), `update auth.users set email=coalesce(lower(nullif($2,'')),email),role=coalesce($3,role),status=coalesce($4,status),full_name=coalesce(nullif(btrim($5),''),full_name),phone=case when $6::boolean then nullif(btrim($7),'') else phone end,locked_until=case when $4='disabled' then locked_until else null end,updated_at=now() where id=$1`, id, stringValue(in.Email), roleString(in.Role), in.Status, stringValue(in.FullName), in.Phone != nil, stringValue(in.Phone))
 	if err != nil {
 		writeDBError(w, err)
 		return
@@ -198,6 +213,7 @@ func (s *Server) updateUser(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(204)
 }
+func stringValue(value *string) any { if value == nil { return nil }; return *value }
 func roleString(role *identity.Role) any {
 	if role == nil {
 		return nil
