@@ -92,22 +92,23 @@ SQL
 psql "$RESET_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$SCRIPT_DIR/migrations/0001_init.up.sql"
 psql "$RESET_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$SCRIPT_DIR/migrations/0002_user_profile_photos.up.sql"
 psql "$RESET_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$SCRIPT_DIR/migrations/0003_medicine_catalog_restock.up.sql"
+psql "$RESET_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$SCRIPT_DIR/migrations/0004_staff_messaging.up.sql"
 
 psql "$RESET_DATABASE_URL" -X -v ON_ERROR_STOP=1 -v app_db_role="$APP_DATABASE_ROLE" <<'SQL'
 SELECT format('GRANT USAGE ON SCHEMA %I TO %I', schema_name, :'app_db_role')
-FROM unnest(ARRAY['auth', 'admin', 'ehr', 'appointments', 'vitals', 'medications', 'lab', 'insurance', 'notifications', 'audit', 'platform']) AS schemas(schema_name)
+FROM unnest(ARRAY['auth', 'admin', 'ehr', 'appointments', 'vitals', 'medications', 'lab', 'insurance', 'notifications', 'audit', 'platform', 'messaging']) AS schemas(schema_name)
 \gexec
 
 SELECT format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA %I TO %I', schema_name, :'app_db_role')
-FROM unnest(ARRAY['auth', 'admin', 'ehr', 'appointments', 'vitals', 'medications', 'lab', 'insurance', 'notifications', 'audit', 'platform']) AS schemas(schema_name)
+FROM unnest(ARRAY['auth', 'admin', 'ehr', 'appointments', 'vitals', 'medications', 'lab', 'insurance', 'notifications', 'audit', 'platform', 'messaging']) AS schemas(schema_name)
 \gexec
 
 SELECT format('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA %I TO %I', schema_name, :'app_db_role')
-FROM unnest(ARRAY['auth', 'admin', 'ehr', 'appointments', 'vitals', 'medications', 'lab', 'insurance', 'notifications', 'audit', 'platform']) AS schemas(schema_name)
+FROM unnest(ARRAY['auth', 'admin', 'ehr', 'appointments', 'vitals', 'medications', 'lab', 'insurance', 'notifications', 'audit', 'platform', 'messaging']) AS schemas(schema_name)
 \gexec
 
 SELECT format('ALTER DEFAULT PRIVILEGES IN SCHEMA %I GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO %I', schema_name, :'app_db_role')
-FROM unnest(ARRAY['auth', 'admin', 'ehr', 'appointments', 'vitals', 'medications', 'lab', 'insurance', 'notifications', 'audit', 'platform']) AS schemas(schema_name)
+FROM unnest(ARRAY['auth', 'admin', 'ehr', 'appointments', 'vitals', 'medications', 'lab', 'insurance', 'notifications', 'audit', 'platform', 'messaging']) AS schemas(schema_name)
 \gexec
 SQL
 

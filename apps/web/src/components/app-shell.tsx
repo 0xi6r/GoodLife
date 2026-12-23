@@ -24,20 +24,24 @@ const navigation: Record<Role, Array<{ label: string; href: string; icon: string
     { label: 'Patients', href: '/doctor/patients', icon: '♙' },
     { label: 'Lab results', href: '/doctor/labs', icon: '⌁' },
     { label: 'Prescriptions', href: '/doctor/prescriptions', icon: '▣' },
+    { label: 'Messages', href: '/messages', icon: '✉' },
   ],
   nurse: [
     { label: 'Queue', href: '/nurse', icon: '⌂' },
     { label: 'Patients', href: '/nurse/patients', icon: '♙' },
     { label: 'Appointments', href: '/nurse/appointments', icon: '◷' },
+    { label: 'Messages', href: '/messages', icon: '✉' },
   ],
   pharmacy: [
     { label: 'Queue', href: '/pharmacy', icon: '⌂' },
     { label: 'Inventory', href: '/pharmacy/inventory', icon: '▦' },
     { label: 'Alerts', href: '/pharmacy/alerts', icon: '!' },
+    { label: 'Messages', href: '/messages', icon: '✉' },
   ],
   lab: [
     { label: 'Orders', href: '/lab', icon: '⌁' },
     { label: 'Completed', href: '/lab/completed', icon: '✓' },
+    { label: 'Messages', href: '/messages', icon: '✉' },
   ],
   admin: [
     { label: 'Overview', href: '/admin', icon: '⌂' },
@@ -47,8 +51,9 @@ const navigation: Record<Role, Array<{ label: string; href: string; icon: string
     { label: 'Medicines', href: '/admin/medications', icon: '⊞' },
     { label: 'Tariffs', href: '/admin/tariffs', icon: '₭' },
     { label: 'Audit log', href: '/admin/audit', icon: '▤' },
+    { label: 'Messages', href: '/messages', icon: '✉' },
   ],
-  insurance: [{ label: 'Claims', href: '/insurance', icon: '◇' }],
+  insurance: [{ label: 'Claims', href: '/insurance', icon: '◇' }, { label: 'Messages', href: '/messages', icon: '✉' }],
 };
 
 const roleLabels: Record<Role, string> = {

@@ -55,15 +55,18 @@ set -a; source .env; set +a
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0001_init.up.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0002_user_profile_photos.up.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0003_medicine_catalog_restock.up.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0004_staff_messaging.up.sql
 ```
 
 `set -a` exports every variable the file defines, and `set +a` turns that off again. The variables last only for the current shell session.
 
-For an existing database, apply only new migrations that have not already been run. Apply migrations `0002` and `0003` in order if neither has been run. If the API uses a separate database role from the migration owner, grant it access to new tables:
+For an existing database, apply only new migrations that have not already been run. Apply unapplied migrations in order. If the API uses a separate database role from the migration owner, grant it access to new tables and schemas:
 
 ```sql
 GRANT SELECT, INSERT, UPDATE, DELETE ON auth.user_profile_photos TO goodlife_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA medications TO goodlife_app;
+GRANT USAGE ON SCHEMA messaging TO goodlife_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA messaging TO goodlife_app;
 ```
 
 Replace `goodlife_app` with the role in the API's `DATABASE_URL`.
@@ -196,4 +199,4 @@ Protected API routes are under `/api/v1`. Staff requests must include a bearer a
 
 ## Current scope and integration notes
 
-The initial API includes authentication, user and facility administration, patient records, visits and notes, appointments, vitals, prescriptions and inventory, laboratory orders and results, insurance claims, audit logs, notifications, and private profile photos stored in PostgreSQL. There are no external payment, insurer, messaging, or file-storage adapters yet. Backend deployment URLs and frontend connection details should be configured once those environments are provided.
+The initial API includes authentication, user and facility administration, patient records, visits and notes, appointments, vitals, prescriptions and inventory, laboratory orders and results, insurance claims, audit logs, notifications, staff-only direct messaging, and private profile photos stored in PostgreSQL. There are no external payment, insurer, or file-storage adapters yet. Backend deployment URLs and frontend connection details should be configured once those environments are provided.

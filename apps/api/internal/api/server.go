@@ -67,6 +67,7 @@ func New(db *pgxpool.Pool, cfg config.Config, logger *slog.Logger) http.Handler 
 			secure.Post("/notifications/read-all", s.readAllNotifications)
 			secure.Delete("/notifications/{id}", s.deleteNotification)
 			secure.Delete("/notifications", s.deleteAllNotifications)
+			s.registerMessagingRoutes(secure)
 		})
 	})
 	return r
