@@ -233,7 +233,7 @@ func (s *Server) bookAppointment(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) listAppointments(w http.ResponseWriter, r *http.Request) {
 	id, _ := identity.From(r.Context())
-	query := `select a.id,a.patient_id,a.provider_id,a.branch_id,a.starts_at,a.ends_at,a.status,a.reason,a.version from appointments.appointments a where ($1::uuid is null or a.patient_id=$1) and ($2::uuid is null or a.branch_id=$2) and ($3='' or a.status=$3) and ($4::date is null or a.starts_at::date=$4::date) and ($5::boolean=false or a.starts_at>=now()) order by a.starts_at limit 200`
+	query := `select a.id,a.patient_id,p.first_name,p.last_name,p.mrn,a.provider_id,a.branch_id,a.starts_at,a.ends_at,a.status,a.reason,a.version from appointments.appointments a join ehr.patients p on p.id=a.patient_id where ($1::uuid is null or a.patient_id=$1) and ($2::uuid is null or a.branch_id=$2) and ($3='' or a.status=$3) and ($4::date is null or a.starts_at::date=$4::date) and ($5::boolean=false or a.starts_at>=now()) order by a.starts_at limit 200`
 	var patient, branch any
 	if id.Role == identity.Patient {
 		patient = id.PatientID
@@ -249,15 +249,16 @@ func (s *Server) listAppointments(w http.ResponseWriter, r *http.Request) {
 	data := []map[string]any{}
 	for rows.Next() {
 		var aid, pid, provider, bid uuid.UUID
+		var firstName, lastName, mrn string
 		var starts, ends time.Time
 		var status string
 		var reason *string
 		var version int
-		if err = rows.Scan(&aid, &pid, &provider, &bid, &starts, &ends, &status, &reason, &version); err != nil {
+		if err = rows.Scan(&aid, &pid, &firstName, &lastName, &mrn, &provider, &bid, &starts, &ends, &status, &reason, &version); err != nil {
 			writeDBError(w, err)
 			return
 		}
-		data = append(data, map[string]any{"id": aid, "patient_id": pid, "provider_id": provider, "branch_id": bid, "starts_at": starts, "ends_at": ends, "status": status, "reason": reason, "version": version})
+		data = append(data, map[string]any{"id": aid, "patient_id": pid, "patient_name": strings.TrimSpace(firstName + " " + lastName), "patient_mrn": mrn, "provider_id": provider, "branch_id": bid, "starts_at": starts, "ends_at": ends, "status": status, "reason": reason, "version": version})
 	}
 	_ = s.audit(r.Context(), id, "appointments.read", "appointments", uuid.Nil, "success")
 	httpx.WriteJSON(w, 200, map[string]any{"data": data, "next_cursor": nil})

@@ -24,6 +24,7 @@ func (s *Server) registerEHRRoutes(r chi.Router) {
 	r.Get("/patients/{id}/allergies", s.requirePatientRead(s.listAllergies))
 	r.Post("/patients/{id}/allergies", s.require(authz.PatientWrite, s.addAllergy))
 	r.Get("/patients/{id}/visits", s.requirePatientRead(s.listPatientVisits))
+	r.Get("/visits", s.require(authz.VisitRead, s.listOpenVisits))
 	r.Post("/visits", s.require(authz.VisitWrite, s.openVisit))
 	r.Get("/visits/{id}", s.require(authz.VisitRead, s.getVisit))
 	r.Put("/visits/{id}/notes/draft", s.require(authz.VisitWrite, s.saveDraftNote))
@@ -344,6 +345,36 @@ func (s *Server) listPatientVisits(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, 200, map[string]any{"data": data, "next_cursor": nil})
 }
 
+func (s *Server) listOpenVisits(w http.ResponseWriter, r *http.Request) {
+	id, _ := identity.From(r.Context())
+	if id.Role != identity.Doctor {
+		httpx.WriteProblem(w, 403, "forbidden", "Forbidden", "Only doctors can view their open visits")
+		return
+	}
+	rows, err := s.DB.Query(r.Context(), `select v.id,v.patient_id,p.mrn,p.first_name,p.last_name,v.started_at from ehr.visits v join ehr.patients p on p.id=v.patient_id where v.provider_id=$1 and v.branch_id=$2 and v.status='open' order by v.started_at desc limit 200`, id.UserID, id.ActiveBranch)
+	if err != nil {
+		writeDBError(w, err)
+		return
+	}
+	defer rows.Close()
+	data := []map[string]any{}
+	for rows.Next() {
+		var visitID, patientID uuid.UUID
+		var mrn, firstName, lastName string
+		var startedAt time.Time
+		if err = rows.Scan(&visitID, &patientID, &mrn, &firstName, &lastName, &startedAt); err != nil {
+			writeDBError(w, err)
+			return
+		}
+		data = append(data, map[string]any{"id": visitID, "patient_id": patientID, "mrn": mrn, "patient_name": strings.TrimSpace(firstName + " " + lastName), "started_at": startedAt})
+	}
+	if err = rows.Err(); err != nil {
+		writeDBError(w, err)
+		return
+	}
+	httpx.WriteJSON(w, 200, map[string]any{"data": data, "next_cursor": nil})
+}
+
 func (s *Server) openVisit(w http.ResponseWriter, r *http.Request) {
 	id, _ := identity.From(r.Context())
 	var in struct {
@@ -366,17 +397,47 @@ func (s *Server) openVisit(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteProblem(w, 404, "patient_not_found", "Not found", "Patient was not found")
 		return
 	}
-	visitID := uuid.New()
-	_, err := s.DB.Exec(r.Context(), `insert into ehr.visits(id,patient_id,branch_id,provider_id,appointment_id) values($1,$2,$3,$4,nullif($5,'00000000-0000-0000-0000-000000000000'))`, visitID, patientID, id.ActiveBranch, id.UserID, in.AppointmentID)
+	tx, err := s.DB.Begin(r.Context())
 	if err != nil {
 		writeDBError(w, err)
 		return
 	}
-	if err = s.audit(r.Context(), id, "visit.opened", "visit", patientID, "success"); err != nil {
+	defer tx.Rollback(r.Context())
+	lockKey := patientID.String() + ":" + in.AppointmentID.String() + ":" + id.UserID.String() + ":" + id.ActiveBranch.String()
+	if _, err = tx.Exec(r.Context(), `select pg_advisory_xact_lock(hashtextextended($1,0))`, lockKey); err != nil {
 		writeDBError(w, err)
 		return
 	}
-	httpx.WriteJSON(w, 201, map[string]any{"id": visitID, "patient_id": patientID, "branch_id": id.ActiveBranch, "provider_id": id.UserID, "status": "open", "started_at": time.Now().UTC()})
+	var visitID uuid.UUID
+	var startedAt time.Time
+	err = tx.QueryRow(r.Context(), `select id,started_at from ehr.visits where patient_id=$1 and provider_id=$2 and branch_id=$3 and status='open' and appointment_id is not distinct from nullif($4::uuid,'00000000-0000-0000-0000-000000000000') order by started_at desc limit 1`, patientID, id.UserID, id.ActiveBranch, in.AppointmentID).Scan(&visitID, &startedAt)
+	if err == nil {
+		if err = tx.Commit(r.Context()); err != nil {
+			writeDBError(w, err)
+			return
+		}
+		httpx.WriteJSON(w, 200, map[string]any{"id": visitID, "patient_id": patientID, "branch_id": id.ActiveBranch, "provider_id": id.UserID, "status": "open", "started_at": startedAt})
+		return
+	}
+	if err != pgx.ErrNoRows {
+		writeDBError(w, err)
+		return
+	}
+	visitID = uuid.New()
+	err = tx.QueryRow(r.Context(), `insert into ehr.visits(id,patient_id,branch_id,provider_id,appointment_id) values($1,$2,$3,$4,nullif($5,'00000000-0000-0000-0000-000000000000')) returning started_at`, visitID, patientID, id.ActiveBranch, id.UserID, in.AppointmentID).Scan(&startedAt)
+	if err != nil {
+		writeDBError(w, err)
+		return
+	}
+	if _, err = tx.Exec(r.Context(), `insert into audit.audit_log(id,actor_id,actor_role,action,resource_type,resource_id,patient_id,branch_id,outcome) values($1,$2,$3,'visit.opened','visit',$4,$5,$6,'success')`, uuid.New(), id.UserID, string(id.Role), visitID, patientID, id.ActiveBranch); err != nil {
+		writeDBError(w, err)
+		return
+	}
+	if err = tx.Commit(r.Context()); err != nil {
+		writeDBError(w, err)
+		return
+	}
+	httpx.WriteJSON(w, 201, map[string]any{"id": visitID, "patient_id": patientID, "branch_id": id.ActiveBranch, "provider_id": id.UserID, "status": "open", "started_at": startedAt})
 }
 func (s *Server) getVisit(w http.ResponseWriter, r *http.Request) {
 	id, _ := identity.From(r.Context())

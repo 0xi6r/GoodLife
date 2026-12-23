@@ -22,6 +22,7 @@ const navigation: Record<Role, Array<{ label: string; href: string; icon: string
   doctor: [
     { label: 'Today', href: '/doctor', icon: '⌂' },
     { label: 'Patients', href: '/doctor/patients', icon: '♙' },
+    { label: 'Open visits', href: '/doctor/visits', icon: '▤' },
     { label: 'Lab results', href: '/doctor/labs', icon: '⌁' },
     { label: 'Prescriptions', href: '/doctor/prescriptions', icon: '▣' },
     { label: 'Messages', href: '/messages', icon: '✉' },
