@@ -29,16 +29,23 @@ type loginRequest struct {
 	Password string `json:"password"`
 }
 type registerRequest struct {
-	FullName string `json:"full_name"`
-	Email    string `json:"email"`
-	Phone    string `json:"phone"`
-	Password string `json:"password"`
+	FullName    string `json:"full_name"`
+	Email       string `json:"email"`
+	Phone       string `json:"phone"`
+	DateOfBirth string `json:"date_of_birth"`
+	Sex         string `json:"sex"`
+	Password    string `json:"password"`
 }
 
 func (s *Server) registerPatient(w http.ResponseWriter, r *http.Request) {
 	var input registerRequest
-	if httpx.Decode(r, &input) != nil || strings.TrimSpace(input.FullName) == "" || !strings.Contains(input.Email, "@") || len(input.Password) < 10 {
-		httpx.WriteProblem(w, 400, "validation_failed", "Invalid registration", "Provide a name, valid email, and password with at least 10 characters")
+	if httpx.Decode(r, &input) != nil || strings.TrimSpace(input.FullName) == "" || !strings.Contains(input.Email, "@") || len(input.Password) < 10 || (input.Sex != "F" && input.Sex != "M" && input.Sex != "O") {
+		httpx.WriteProblem(w, 400, "validation_failed", "Invalid registration", "Provide a name, valid email, date of birth, sex, and password with at least 10 characters")
+		return
+	}
+	dob, err := time.Parse("2006-01-02", input.DateOfBirth)
+	if err != nil || dob.After(time.Now()) {
+		httpx.WriteProblem(w, 400, "invalid_date", "Invalid date of birth", "Enter a valid date in the past")
 		return
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(input.Password), 12)
@@ -47,7 +54,7 @@ func (s *Server) registerPatient(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := uuid.New()
-	_, err = s.DB.Exec(r.Context(), `insert into auth.users(id,email,phone,password_hash,role,full_name,status) values($1,lower($2),nullif($3,''),$4,'patient',$5,'active')`, id, input.Email, strings.TrimSpace(input.Phone), string(hash), strings.TrimSpace(input.FullName))
+	_, err = s.DB.Exec(r.Context(), `insert into auth.users(id,email,phone,date_of_birth,sex,password_hash,role,full_name,status) values($1,lower($2),nullif($3,''),$4,$5,$6,'patient',$7,'active')`, id, input.Email, strings.TrimSpace(input.Phone), dob, input.Sex, string(hash), strings.TrimSpace(input.FullName))
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -248,8 +255,10 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	var fullName string
 	var email string
 	var phone *string
+	var dob *time.Time
+	var sex *string
 	var verified *bool
-	if err := s.DB.QueryRow(r.Context(), `select full_name,email,phone from auth.users where id=$1`, id.UserID).Scan(&fullName, &email, &phone); err != nil {
+	if err := s.DB.QueryRow(r.Context(), `select full_name,email,phone,date_of_birth,sex from auth.users where id=$1`, id.UserID).Scan(&fullName, &email, &phone, &dob, &sex); err != nil {
 		writeDBError(w, err)
 		return
 	}
@@ -288,7 +297,11 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	if photoUpdatedAt != nil {
 		photoURL = "/api/v1/me/photo"
 	}
-	httpx.WriteJSON(w, 200, map[string]any{"id": id.UserID, "full_name": fullName, "email": email, "phone": phone, "role": id.Role, "branches": branches, "permissions": authz.List(id.Role), "patient_id": nilUUID(id.PatientID), "verified": verified, "photo_url": photoURL, "photo_updated_at": photoUpdatedAt})
+	var dateOfBirth any
+	if dob != nil {
+		dateOfBirth = dob.Format("2006-01-02")
+	}
+	httpx.WriteJSON(w, 200, map[string]any{"id": id.UserID, "full_name": fullName, "email": email, "phone": phone, "date_of_birth": dateOfBirth, "sex": sex, "role": id.Role, "branches": branches, "permissions": authz.List(id.Role), "patient_id": nilUUID(id.PatientID), "verified": verified, "photo_url": photoURL, "photo_updated_at": photoUpdatedAt})
 }
 func nilUUID(id uuid.UUID) any {
 	if id == uuid.Nil {

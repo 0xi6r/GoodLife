@@ -56,6 +56,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0001_init.up.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0002_user_profile_photos.up.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0003_medicine_catalog_restock.up.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0004_staff_messaging.up.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0005_patient_account_details.up.sql
 ```
 
 `set -a` exports every variable the file defines, and `set +a` turns that off again. The variables last only for the current shell session.
@@ -71,7 +72,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA messaging TO goodli
 
 Replace `goodlife_app` with the role in the API's `DATABASE_URL`.
 
-This creates the application schemas and tables, including private profile photo storage. Apply later numbered migrations in order when updating an existing database. It intentionally adds no sample users, patients, facilities, catalogue entries, or other demo records. The down migration drops all application schemas and their data; use it only when deliberately resetting a disposable database.
+This creates the application schemas and tables, including private profile photo storage and patient account details used to prefill first appointment bookings. Apply later numbered migrations in order when updating an existing database. It intentionally adds no sample users, patients, facilities, catalogue entries, or other demo records. The down migration drops all application schemas and their data; use it only when deliberately resetting a disposable database.
 
 When using the full reset script in step 4, you do not need to apply this migration manually; the script drops and recreates the schema itself.
 

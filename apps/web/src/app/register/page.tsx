@@ -35,6 +35,8 @@ export default function RegisterPage() {
           full_name: String(form.get('name') ?? ''),
           email: String(form.get('email') ?? ''),
           phone: String(form.get('phone') ?? ''),
+          date_of_birth: String(form.get('dateOfBirth') ?? ''),
+          sex: String(form.get('sex') ?? ''),
           password,
         },
       });
@@ -56,6 +58,8 @@ export default function RegisterPage() {
         <label>Full name <input name="name" type="text" autoComplete="name" required /></label>
         <label>Email address <input name="email" type="email" autoComplete="email" required /></label>
         <label>Phone number <input name="phone" type="tel" autoComplete="tel" required /></label>
+        <label>Date of birth <input name="dateOfBirth" type="date" autoComplete="bday" max={new Date().toISOString().slice(0, 10)} required /></label>
+        <label>Sex <select name="sex" required defaultValue=""><option value="" disabled>Select</option><option value="F">Female</option><option value="M">Male</option><option value="O">Another / unspecified</option></select></label>
         <label>Password <span className="label-action">10+ characters</span><span className="password-field"><input name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" required /><button type="button" onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'Hide' : 'Show'}</button></span></label>
         <label>Confirm password <input name="confirmPassword" type={showPassword ? 'text' : 'password'} autoComplete="new-password" required /></label>
         <label className="check-label terms-check"><input name="terms" type="checkbox" required /> I agree to the patient portal terms and privacy notice.</label>

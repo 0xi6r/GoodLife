@@ -55,11 +55,16 @@ export default function Appointments() {
     setFirstName(name.shift()||'');
     setLastName(name.join(' '));
     setPhone(profile.data.phone||'');
+    setDob(profile.data.date_of_birth||'');
+    setSex(profile.data.sex||'');
   },[profile.data]);
 
   async function book(){
     setMessage('');
-    if(!profile.data?.patient_id&&(!firstName.trim()||!lastName.trim()||!dob||!sex)){setMessage('Complete your name, date of birth, and sex to create your patient record.');return}
+    if(!profile.data?.patient_id){
+      const missing=[!firstName.trim()&&!lastName.trim()?'name':!firstName.trim()?'first name':!lastName.trim()?'last name':'',!dob?'date of birth':'',!sex?'sex':''].filter(Boolean);
+      if(missing.length){setMessage(`Add your ${missing.join(', ')} to create your patient record.`);return}
+    }
     if(!providerID||!selectedSlot){setMessage('Choose a provider and an available time.');return}
     setSaving(true);
     try{await apiRequest('/appointments',{method:'POST',body:{provider_id:providerID,branch_id:branchID,starts_at:selectedSlot,reason:reason.trim(),...(!profile.data?.patient_id?{patient_profile:{first_name:firstName.trim(),last_name:lastName.trim(),dob,sex,phone:phone.trim()}}:{})}});setOpen(false);setReason('');setSelectedSlot('');profile.reload();appointments.reload()}

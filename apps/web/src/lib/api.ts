@@ -5,6 +5,8 @@ export type Profile = {
   full_name: string;
   email: string;
   phone: string | null;
+  date_of_birth: string | null;
+  sex: 'F' | 'M' | 'O' | null;
   role: string;
   branches: Branch[];
   permissions: string[];
