@@ -38,7 +38,7 @@ export default function RegisterPage() {
           password,
         },
       });
-      setError('Account created. Sign in after your patient record has been linked by your care provider.');
+      setError('Account created. Sign in to request an appointment. If you already have a patient record, your facility can link it to your account.');
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Account registration could not be completed.');
     } finally {
@@ -47,7 +47,7 @@ export default function RegisterPage() {
   }
 
   return <main className="auth-page">
-    <section className="auth-intro"><div className="auth-brand"><BrandLogo className="brand-logo-on-dark" /></div><div><p className="intro-kicker">PATIENT PORTAL</p><h1>Your care, in<br />one place.</h1><p>Create an account to manage appointments, prescriptions, lab results, and your health information.</p></div><div className="intro-note"><span>✓</span><div><strong>Set up in minutes.</strong><br />Your account will be linked to your medical record after verification at the facility.</div></div></section>
+    <section className="auth-intro"><div className="auth-brand"><BrandLogo className="brand-logo-on-dark" /></div><div><p className="intro-kicker">PATIENT PORTAL</p><h1>Your care, in<br />one place.</h1><p>Create an account to manage appointments, prescriptions, lab results, and your health information.</p></div><div className="intro-note"><span>✓</span><div><strong>Set up in minutes.</strong><br />Create your patient record when you request your first appointment, or ask your facility to link an existing record.</div></div></section>
     <section className="auth-form-wrap">
       <form className="auth-form" onSubmit={register}>
         <div className="mobile-brand"><BrandLogo /></div>

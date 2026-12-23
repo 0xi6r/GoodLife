@@ -2,7 +2,9 @@ package api
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -132,6 +134,13 @@ type bookingInput struct {
 	BranchID   uuid.UUID `json:"branch_id"`
 	StartsAt   time.Time `json:"starts_at"`
 	Reason     string    `json:"reason"`
+	PatientProfile *struct {
+		FirstName string `json:"first_name"`
+		LastName string `json:"last_name"`
+		DateOfBirth string `json:"dob"`
+		Sex string `json:"sex"`
+		Phone string `json:"phone"`
+	} `json:"patient_profile"`
 }
 
 func (s *Server) bookAppointment(w http.ResponseWriter, r *http.Request) {
@@ -146,14 +155,21 @@ func (s *Server) bookAppointment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	patientID := id.PatientID
+	newPatient := id.Role == identity.Patient && patientID == uuid.Nil
 	if id.Role != identity.Patient {
 		patientID = in.PatientID
 	}
-	if id.Role == identity.Patient && patientID == uuid.Nil {
-		httpx.WriteProblem(w, 409, "patient_record_unlinked", "Patient record not linked", "Ask your care facility to connect your patient account to your medical record before booking")
-		return
+	var dob time.Time
+	if newPatient {
+		if in.PatientProfile == nil || strings.TrimSpace(in.PatientProfile.FirstName) == "" || strings.TrimSpace(in.PatientProfile.LastName) == "" || (in.PatientProfile.Sex != "F" && in.PatientProfile.Sex != "M" && in.PatientProfile.Sex != "O") {
+			httpx.WriteProblem(w, 400, "patient_profile_required", "Complete patient details", "Enter your name, date of birth, and sex to create your patient record and book")
+			return
+		}
+		var dateErr error
+		dob, dateErr = time.Parse("2006-01-02", in.PatientProfile.DateOfBirth)
+		if dateErr != nil || dob.After(time.Now()) { httpx.WriteProblem(w,400,"invalid_date","Invalid date of birth","Enter a valid date in the past");return }
 	}
-	if patientID == uuid.Nil || !s.canAccessPatient(r, id, patientID) {
+	if !newPatient && (patientID == uuid.Nil || !s.canAccessPatient(r, id, patientID)) {
 		httpx.WriteProblem(w, 404, "patient_not_found", "Not found", "Patient was not found")
 		return
 	}
@@ -175,7 +191,26 @@ func (s *Server) bookAppointment(w http.ResponseWriter, r *http.Request) {
 	}
 	ends := in.StartsAt.Add(time.Duration(duration) * time.Minute)
 	apptID := uuid.New()
-	_, err = s.DB.Exec(r.Context(), `insert into appointments.appointments(id,patient_id,provider_id,branch_id,starts_at,ends_at,status,reason,created_by) values($1,$2,$3,$4,$5,$6,'requested',nullif($7,''),$8)`, apptID, patientID, in.ProviderID, branchID, in.StartsAt.UTC(), ends.UTC(), strings.TrimSpace(in.Reason), id.UserID)
+	tx, err := s.DB.Begin(r.Context())
+	if err != nil { writeDBError(w,err);return }
+	defer tx.Rollback(r.Context())
+	if newPatient {
+		var ignored uuid.UUID
+		if err=tx.QueryRow(r.Context(),`select id from auth.users where id=$1 for update`,id.UserID).Scan(&ignored);err!=nil{writeDBError(w,err);return}
+		if err=tx.QueryRow(r.Context(),`select coalesce((select id from ehr.patients where user_id=$1),$2::uuid)`,id.UserID,uuid.Nil).Scan(&patientID);err!=nil{writeDBError(w,err);return}
+		if patientID==uuid.Nil {
+			var facilityCode string
+			if err=tx.QueryRow(r.Context(),`select code from admin.branches where id=$1 and active`,branchID).Scan(&facilityCode);err!=nil{httpx.WriteProblem(w,400,"invalid_branch","Invalid facility","Choose an active facility");return}
+			var sequence int64
+			year:=time.Now().UTC().Year()
+			if err=tx.QueryRow(r.Context(),`insert into ehr.mrn_sequences(branch_id,year,last_value) values($1,$2,1) on conflict(branch_id,year) do update set last_value=ehr.mrn_sequences.last_value+1 returning last_value`,branchID,year).Scan(&sequence);err!=nil{writeDBError(w,err);return}
+			patientID=uuid.New();mrn:=strings.ToUpper(facilityCode)+"-"+strconv.Itoa(year)+"-"+fmt.Sprintf("%06d",sequence);name:=strings.TrimSpace(in.PatientProfile.FirstName)+" "+strings.TrimSpace(in.PatientProfile.LastName)
+			if _,err=tx.Exec(r.Context(),`insert into ehr.patients(id,user_id,mrn,first_name,last_name,dob,sex,phone,registered_branch_id,created_by) values($1,$2,$3,$4,$5,$6,$7,coalesce(nullif($8,''),(select phone from auth.users where id=$2)),$9,$2)`,patientID,id.UserID,mrn,strings.TrimSpace(in.PatientProfile.FirstName),strings.TrimSpace(in.PatientProfile.LastName),dob,in.PatientProfile.Sex,strings.TrimSpace(in.PatientProfile.Phone),branchID);err!=nil{writeDBError(w,err);return}
+			if _,err=tx.Exec(r.Context(),`update auth.users set full_name=$2,phone=coalesce(nullif($3,''),phone),updated_at=now() where id=$1`,id.UserID,name,strings.TrimSpace(in.PatientProfile.Phone));err!=nil{writeDBError(w,err);return}
+			if _,err=tx.Exec(r.Context(),`insert into audit.audit_log(id,actor_id,actor_role,action,resource_type,resource_id,patient_id,branch_id,outcome) values($1,$2,$3,'patient.self_registered','patient',$4,$4,$5,'success')`,uuid.New(),id.UserID,string(id.Role),patientID,branchID);err!=nil{writeDBError(w,err);return}
+		}
+	}
+	_, err = tx.Exec(r.Context(), `insert into appointments.appointments(id,patient_id,provider_id,branch_id,starts_at,ends_at,status,reason,created_by) values($1,$2,$3,$4,$5,$6,'requested',nullif($7,''),$8)`, apptID, patientID, in.ProviderID, branchID, in.StartsAt.UTC(), ends.UTC(), strings.TrimSpace(in.Reason), id.UserID)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23P01" {
@@ -185,8 +220,12 @@ func (s *Server) bookAppointment(w http.ResponseWriter, r *http.Request) {
 		writeDBError(w, err)
 		return
 	}
-	if err = s.audit(r.Context(), id, "appointment.created", "appointment", patientID, "success"); err != nil {
-		httpx.WriteProblem(w, 500, "audit_failed", "Request failed", "Appointment could not be recorded")
+	if _, err = tx.Exec(r.Context(), `insert into audit.audit_log(id,actor_id,actor_role,action,resource_type,resource_id,patient_id,branch_id,outcome) values($1,$2,$3,'appointment.created','appointment',$4,$5,$6,'success')`, uuid.New(), id.UserID, string(id.Role), apptID, patientID, branchID); err != nil {
+		writeDBError(w,err)
+		return
+	}
+	if err=tx.Commit(r.Context());err!=nil{
+		writeDBError(w,err)
 		return
 	}
 	httpx.WriteJSON(w, 201, map[string]any{"id": apptID, "patient_id": patientID, "provider_id": in.ProviderID, "branch_id": branchID, "status": "requested", "starts_at": in.StartsAt.UTC(), "ends_at": ends.UTC(), "version": 1})
