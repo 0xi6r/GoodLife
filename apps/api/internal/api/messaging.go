@@ -30,7 +30,6 @@ func (s *Server) requireStaffMessageAccess(w http.ResponseWriter, r *http.Reques
 
 func (s *Server) listMessageRecipients(w http.ResponseWriter, r *http.Request) {
 	id, ok := s.requireStaffMessageAccess(w, r); if !ok { return }
-	if id.Role != identity.Admin { httpx.WriteProblem(w,403,"forbidden","Forbidden","Only admins can start staff conversations");return }
 	rows,err:=s.DB.Query(r.Context(),`select id,full_name,email,role from auth.users where status='active' and role<>'patient' and id<>$1 order by full_name limit 500`,id.UserID)
 	if err!=nil{writeDBError(w,err);return};defer rows.Close()
 	data:=[]map[string]any{}
@@ -48,7 +47,7 @@ func (s *Server) listMessageThreads(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createMessageThread(w http.ResponseWriter,r *http.Request){
-	id,ok:=s.requireStaffMessageAccess(w,r);if !ok{return};if id.Role!=identity.Admin{httpx.WriteProblem(w,403,"forbidden","Forbidden","Only admins can start staff conversations");return}
+	id,ok:=s.requireStaffMessageAccess(w,r);if !ok{return}
 	var in struct{RecipientID uuid.UUID `json:"recipient_id"`;Body string `json:"body"`}
 	if httpx.Decode(r,&in)!=nil||in.RecipientID==uuid.Nil||in.RecipientID==id.UserID||len(strings.TrimSpace(in.Body))==0||len(strings.TrimSpace(in.Body))>5000{httpx.WriteProblem(w,400,"validation_failed","Invalid message","Choose a staff member and enter a message up to 5000 characters");return}
 	var recipient string
