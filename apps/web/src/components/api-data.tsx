@@ -29,6 +29,12 @@ export function useApiData<T>(path: string) {
     return () => { active = false; };
   }, [path, revision]);
 
+  useEffect(() => {
+    const refreshForBranch = () => setRevision((value) => value + 1);
+    window.addEventListener('goodlife:branch-changed', refreshForBranch);
+    return () => window.removeEventListener('goodlife:branch-changed', refreshForBranch);
+  }, []);
+
   return { data, error, loading, reload };
 }
 

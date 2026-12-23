@@ -69,7 +69,6 @@ export function AppShell({ role, title, action, children }: { role: Role; title:
   const [open, setOpen] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [authError, setAuthError] = useState('');
-  const [switching, setSwitching] = useState(false);
   const [activeBranch, setActiveBranchState] = useState('');
 
   useEffect(() => {
@@ -117,8 +116,7 @@ export function AppShell({ role, title, action, children }: { role: Role; title:
   function changeBranch(branchID: string) {
     setActiveBranch(branchID);
     setActiveBranchState(branchID);
-    setSwitching(true);
-    window.location.reload();
+    window.dispatchEvent(new Event('goodlife:branch-changed'));
   }
 
   if (!profile || authError) {
@@ -135,7 +133,7 @@ export function AppShell({ role, title, action, children }: { role: Role; title:
     <header className="topbar">
       <button className="menu-button" aria-label="Open navigation" onClick={() => setOpen(!open)}>☰</button>
       <Link href={`/${role}`} className="brand" aria-label="GoodLife home"><BrandLogo /></Link>
-      {staff && <label className="branch-select-label"><span className="sr-only">Active facility</span><select className="branch-select" aria-label="Active facility" value={activeBranch} onChange={(event) => changeBranch(event.target.value)} disabled={switching || profile.branches.length < 2}>{profile.branches.map((branch) => <option value={branch.id} key={branch.id}>{branch.name}</option>)}</select></label>}
+      {staff && <label className="branch-select-label"><span className="sr-only">Active facility</span><select className="branch-select" aria-label="Active facility" value={activeBranch} onChange={(event) => changeBranch(event.target.value)} disabled={profile.branches.length < 2}>{profile.branches.map((branch) => <option value={branch.id} key={branch.id}>{branch.name}</option>)}</select></label>}
       <div className="top-actions">
         <Link className="icon-button notification" href="/notifications" aria-label="Notifications">♧</Link>
         <Link className="avatar-button" href="/profile" aria-label="Open your profile"><ProfilePhoto profile={profile} className="avatar" /><span className="user-name">{profile.full_name}</span></Link>
