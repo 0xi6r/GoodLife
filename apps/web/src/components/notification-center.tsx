@@ -38,7 +38,7 @@ export function NotificationCenter() {
   }
 
   function toggle(id: string) { setSelected(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]); }
-  function toggleAll() { setSelected(current => allSelected ? current.filter(id => !visible.some(item => item.id === id)) : [...new Set([...current, ...visible.map(item => item.id)])]); }
+  function toggleAll() { setSelected(current => allSelected ? current.filter(id => !visible.some(item => item.id === id)) : current.concat(visible.map(item => item.id).filter(id => !current.includes(id)))); }
   function markSelected() { return action(async () => { await Promise.all(selected.map(id => apiRequest(`/notifications/${id}/read`, { method:'POST' }))); }, 'Selected notifications marked as read.'); }
   function deleteSelected() { return action(async () => { await Promise.all(selected.map(id => apiRequest(`/notifications/${id}`, { method:'DELETE' }))); }, 'Selected notifications deleted.'); }
 
