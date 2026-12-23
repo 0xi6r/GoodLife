@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ApiState, formatDate, StatusPill, useApiData, type ApiList } from '../../../components/api-data';
 import { AppShell } from '../../../components/app-shell';
-import { apiRequest } from '../../../lib/api';
+import { apiRequest, type Profile } from '../../../lib/api';
 
 type Appointment = { id:string; provider_id:string; branch_id:string; starts_at:string; ends_at:string; status:string; reason:string|null };
 type Facility = { id:string; name:string; timezone:string };
@@ -24,6 +24,7 @@ export default function Appointments() {
   const [slotError,setSlotError]=useState('');
   const path=tab==='upcoming'?'/appointments?upcoming=true':'/appointments';
   const appointments=useApiData<ApiList<Appointment>>(path);
+  const profile=useApiData<Profile>('/me');
   const facilities=useApiData<ApiList<Facility>>('/facilities');
   const providers=useApiData<ApiList<Provider>>(branchID?`/providers?branch_id=${encodeURIComponent(branchID)}`:'/providers?branch_id=00000000-0000-0000-0000-000000000000');
 
@@ -47,6 +48,7 @@ export default function Appointments() {
 
   async function book(){
     setMessage('');
+    if(!profile.data?.patient_id){setMessage('Your patient account is not linked to a medical record yet. Ask your care facility to connect it before booking.');return}
     if(!providerID||!selectedSlot){setMessage('Choose a provider and an available time.');return}
     setSaving(true);
     try{await apiRequest('/appointments',{method:'POST',body:{provider_id:providerID,branch_id:branchID,starts_at:selectedSlot,reason:reason.trim()}});setOpen(false);setReason('');setSelectedSlot('');appointments.reload()}
@@ -64,6 +66,7 @@ export default function Appointments() {
   return <AppShell role="patient" title="Appointments" action={<button className="button button-primary" onClick={()=>{setMessage('');setOpen(true)}}>+ Book appointment</button>}>
     <div className="tab-list" role="tablist"><button className={tab==='upcoming'?'active':''} onClick={()=>setTab('upcoming')}>Upcoming</button><button className={tab==='past'?'active':''} onClick={()=>setTab('past')}>Past appointments</button></div>
     {message&&<div className="api-alert" role="alert">{message}</div>}
+    {!profile.loading&&!profile.error&&!profile.data?.patient_id&&<div className="api-alert" role="status">Your patient account is not linked to a medical record yet. Ask your care facility to connect it before booking.</div>}
     <ApiState loading={appointments.loading} error={appointments.error} empty={!appointments.loading&&!appointments.error&&shownAppointments.length===0} onRetry={appointments.reload}/>
     <section className="appointment-list">{shownAppointments.map(item=><article className="appointment-row card" key={item.id}><div className="appointment-main"><div className="row-heading"><h2>Appointment</h2><StatusPill value={item.status}/></div><p>{formatDate(item.starts_at,true)} <span>·</span> Facility appointment</p><small>{item.reason||'No reason provided'}</small></div>{['requested','confirmed'].includes(item.status)&&<button className="button button-secondary button-small" onClick={()=>cancel(item.id)}>Cancel</button>}</article>)}</section>
     {open&&<div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="book-title"><section className="booking-modal"><button className="modal-close" onClick={()=>setOpen(false)} aria-label="Close">×</button><p className="eyebrow">NEW APPOINTMENT</p><h2 id="book-title">Request an appointment</h2>

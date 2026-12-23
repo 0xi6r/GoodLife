@@ -111,6 +111,12 @@ func (s *Server) authenticate(next http.Handler) http.Handler {
 			return
 		}
 		id := identity.Identity{UserID: userID, Role: token.Role, BranchIDs: token.BranchIDs, PatientID: token.PatientID}
+		if id.Role == identity.Patient {
+			if err := s.DB.QueryRow(r.Context(), `select coalesce((select id from ehr.patients where user_id=$1),$2::uuid)`, userID, uuid.Nil).Scan(&id.PatientID); err != nil {
+				writeDBError(w, err)
+				return
+			}
+		}
 		if id.Role != identity.Patient {
 			branch, parseErr := uuid.Parse(r.Header.Get("X-Branch-ID"))
 			if parseErr != nil || !containsUUID(id.BranchIDs, branch) {

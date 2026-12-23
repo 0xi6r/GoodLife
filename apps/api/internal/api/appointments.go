@@ -149,6 +149,10 @@ func (s *Server) bookAppointment(w http.ResponseWriter, r *http.Request) {
 	if id.Role != identity.Patient {
 		patientID = in.PatientID
 	}
+	if id.Role == identity.Patient && patientID == uuid.Nil {
+		httpx.WriteProblem(w, 409, "patient_record_unlinked", "Patient record not linked", "Ask your care facility to connect your patient account to your medical record before booking")
+		return
+	}
 	if patientID == uuid.Nil || !s.canAccessPatient(r, id, patientID) {
 		httpx.WriteProblem(w, 404, "patient_not_found", "Not found", "Patient was not found")
 		return
