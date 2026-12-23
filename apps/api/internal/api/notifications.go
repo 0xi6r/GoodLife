@@ -58,3 +58,30 @@ func (s *Server) readAllNotifications(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(204)
 }
+
+func (s *Server) deleteNotification(w http.ResponseWriter, r *http.Request) {
+	id, _ := identity.From(r.Context())
+	notification, ok := parseID(w, r)
+	if !ok {
+		return
+	}
+	tag, err := s.DB.Exec(r.Context(), `delete from notifications.notifications where id=$1 and user_id=$2`, notification, id.UserID)
+	if err != nil {
+		writeDBError(w, err)
+		return
+	}
+	if tag.RowsAffected() == 0 {
+		httpx.WriteProblem(w, 404, "notification_not_found", "Not found", "Notification was not found")
+		return
+	}
+	w.WriteHeader(204)
+}
+
+func (s *Server) deleteAllNotifications(w http.ResponseWriter, r *http.Request) {
+	id, _ := identity.From(r.Context())
+	if _, err := s.DB.Exec(r.Context(), `delete from notifications.notifications where user_id=$1`, id.UserID); err != nil {
+		writeDBError(w, err)
+		return
+	}
+	w.WriteHeader(204)
+}

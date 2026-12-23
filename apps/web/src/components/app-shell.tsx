@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { apiRequest, clearLoginSession, getActiveBranch, hasAccessToken, setActiveBranch, type Profile } from '../lib/api';
 import { ProfilePhoto } from './profile-photo';
 import { BrandLogo } from './brand-logo';
+import { NotificationCenter } from './notification-center';
 
 export type Role = 'patient' | 'doctor' | 'nurse' | 'pharmacy' | 'lab' | 'admin' | 'insurance';
 
@@ -135,7 +136,7 @@ export function AppShell({ role, title, action, children }: { role: Role; title:
       <Link href={`/${role}`} className="brand" aria-label="GoodLife home"><BrandLogo /></Link>
       {staff && <label className="branch-select-label"><span className="sr-only">Active facility</span><select className="branch-select" aria-label="Active facility" value={activeBranch} onChange={(event) => changeBranch(event.target.value)} disabled={profile.branches.length < 2}>{profile.branches.map((branch) => <option value={branch.id} key={branch.id}>{branch.name}</option>)}</select></label>}
       <div className="top-actions">
-        <Link className="icon-button notification" href="/notifications" aria-label="Notifications">♧</Link>
+        <NotificationCenter />
         <Link className="avatar-button" href="/profile" aria-label="Open your profile"><ProfilePhoto profile={profile} className="avatar" /><span className="user-name">{profile.full_name}</span></Link>
         <button className="account-signout" onClick={signOut}>Sign out</button>
       </div>
