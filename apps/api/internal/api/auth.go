@@ -247,8 +247,9 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	id, _ := identity.From(r.Context())
 	var fullName string
 	var email string
+	var phone *string
 	var verified *bool
-	if err := s.DB.QueryRow(r.Context(), `select full_name,email from auth.users where id=$1`, id.UserID).Scan(&fullName, &email); err != nil {
+	if err := s.DB.QueryRow(r.Context(), `select full_name,email,phone from auth.users where id=$1`, id.UserID).Scan(&fullName, &email, &phone); err != nil {
 		writeDBError(w, err)
 		return
 	}
@@ -287,7 +288,7 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	if photoUpdatedAt != nil {
 		photoURL = "/api/v1/me/photo"
 	}
-	httpx.WriteJSON(w, 200, map[string]any{"id": id.UserID, "full_name": fullName, "email": email, "role": id.Role, "branches": branches, "permissions": authz.List(id.Role), "patient_id": nilUUID(id.PatientID), "verified": verified, "photo_url": photoURL, "photo_updated_at": photoUpdatedAt})
+	httpx.WriteJSON(w, 200, map[string]any{"id": id.UserID, "full_name": fullName, "email": email, "phone": phone, "role": id.Role, "branches": branches, "permissions": authz.List(id.Role), "patient_id": nilUUID(id.PatientID), "verified": verified, "photo_url": photoURL, "photo_updated_at": photoUpdatedAt})
 }
 func nilUUID(id uuid.UUID) any {
 	if id == uuid.Nil {

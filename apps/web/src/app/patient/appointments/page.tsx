@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiState, formatDate, StatusPill, useApiData, type ApiList } from '../../../components/api-data';
 import { AppShell } from '../../../components/app-shell';
 import { apiRequest, type Profile } from '../../../lib/api';
@@ -23,6 +23,7 @@ export default function Appointments() {
   const [saving,setSaving]=useState(false);
   const [slots,setSlots]=useState<Slot[]>([]);
   const [slotError,setSlotError]=useState('');
+  const prefilledProfile=useRef('');
   const path=tab==='upcoming'?'/appointments?upcoming=true':'/appointments';
   const appointments=useApiData<ApiList<Appointment>>(path);
   const profile=useApiData<Profile>('/me');
@@ -46,6 +47,15 @@ export default function Appointments() {
   },[open,branchID,providerID,date]);
 
   useEffect(()=>{if(!branchID&&facilities.data?.data.length)setBranchID(facilities.data.data[0].id)},[facilities.data,branchID]);
+
+  useEffect(()=>{
+    if(!profile.data||profile.data.patient_id||prefilledProfile.current===profile.data.id)return;
+    prefilledProfile.current=profile.data.id;
+    const name=profile.data.full_name.trim().split(/\s+/);
+    setFirstName(name.shift()||'');
+    setLastName(name.join(' '));
+    setPhone(profile.data.phone||'');
+  },[profile.data]);
 
   async function book(){
     setMessage('');
