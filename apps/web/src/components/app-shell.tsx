@@ -43,6 +43,7 @@ const navigation: Record<Role, Array<{ label: string; href: string; icon: string
     { label: 'Overview', href: '/admin', icon: '⌂' },
     { label: 'Users', href: '/admin/users', icon: '♙' },
     { label: 'Facilities', href: '/admin/branches', icon: '⌖' },
+    { label: 'Appointment hours', href: '/admin/schedules', icon: '◷' },
     { label: 'Medicines', href: '/admin/medications', icon: '⊞' },
     { label: 'Tariffs', href: '/admin/tariffs', icon: '₭' },
     { label: 'Audit log', href: '/admin/audit', icon: '▤' },

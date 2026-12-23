@@ -22,6 +22,9 @@ func (s *Server) registerAdminRoutes(r chi.Router) {
 	r.Put("/users/{id}/photo", s.require(authz.UserManage, s.putUserPhoto))
 	r.Delete("/users/{id}/photo", s.require(authz.UserManage, s.deleteUserPhoto))
 	r.Post("/users/{id}/unlock", s.require(authz.UserManage, s.unlockUser))
+	r.Get("/provider-schedules", s.require(authz.BranchManage, s.listProviderSchedules))
+	r.Post("/provider-schedules", s.require(authz.BranchManage, s.createProviderSchedules))
+	r.Delete("/provider-schedules/{id}", s.require(authz.BranchManage, s.deleteProviderSchedule))
 	r.Get("/branches", s.require(authz.BranchManage, s.listBranches))
 	r.Post("/branches", s.require(authz.BranchManage, s.createBranch))
 	r.Patch("/branches/{id}", s.require(authz.BranchManage, s.updateBranch))
@@ -414,6 +417,48 @@ func (s *Server) listAudit(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = s.audit(r.Context(), id, "audit.read", "audit_log", uuid.Nil, "success")
 	httpx.WriteJSON(w, 200, map[string]any{"data": data, "next_cursor": nil})
+}
+
+func (s *Server) listProviderSchedules(w http.ResponseWriter, r *http.Request) {
+	branchID, err := uuid.Parse(r.URL.Query().Get("branch_id"))
+	if err != nil { httpx.WriteProblem(w, 400, "invalid_branch", "Invalid facility", "Choose a valid facility"); return }
+	rows, err := s.DB.Query(r.Context(), `select ps.id,ps.provider_id,u.full_name,ps.branch_id,b.name,ps.weekday,ps.start_time,ps.end_time,ps.slot_minutes from appointments.provider_schedules ps join auth.users u on u.id=ps.provider_id join admin.branches b on b.id=ps.branch_id where ps.branch_id=$1 and ps.active order by ps.weekday,ps.start_time,u.full_name`, branchID)
+	if err != nil { writeDBError(w, err); return }
+	defer rows.Close()
+	data := []map[string]any{}
+	for rows.Next() {
+		var id, provider, branch uuid.UUID
+		var doctor, facility string
+		var weekday, minutes int
+		var start, end time.Time
+		if err = rows.Scan(&id,&provider,&doctor,&branch,&facility,&weekday,&start,&end,&minutes); err != nil { writeDBError(w, err); return }
+		data = append(data, map[string]any{"id":id,"provider_id":provider,"provider_name":doctor,"branch_id":branch,"branch_name":facility,"weekday":weekday,"start_time":start.Format("15:04"),"end_time":end.Format("15:04"),"slot_minutes":minutes})
+	}
+	httpx.WriteJSON(w,200,map[string]any{"data":data,"next_cursor":nil})
+}
+
+func (s *Server) createProviderSchedules(w http.ResponseWriter, r *http.Request) {
+	var in struct { ProviderID uuid.UUID `json:"provider_id"`; BranchID uuid.UUID `json:"branch_id"`; Weekdays []int `json:"weekdays"`; StartTime string `json:"start_time"`; EndTime string `json:"end_time"`; SlotMinutes int `json:"slot_minutes"` }
+	if httpx.Decode(r,&in)!=nil || in.ProviderID==uuid.Nil || in.BranchID==uuid.Nil || len(in.Weekdays)==0 || in.SlotMinutes<5 || in.SlotMinutes>120 {
+		httpx.WriteProblem(w,400,"validation_failed","Invalid appointment hours","Choose a doctor, facility, weekday, and slot length between 5 and 120 minutes");return
+	}
+	start, startErr := time.Parse("15:04",in.StartTime); end,endErr:=time.Parse("15:04",in.EndTime)
+	if startErr!=nil || endErr!=nil || !end.After(start) { httpx.WriteProblem(w,400,"invalid_hours","Invalid appointment hours","End time must be later than start time");return }
+	var assigned bool
+	if err:=s.DB.QueryRow(r.Context(),`select exists(select 1 from auth.users u join auth.user_branches ub on ub.user_id=u.id join admin.branches b on b.id=ub.branch_id where u.id=$1 and ub.branch_id=$2 and u.role='doctor' and u.status='active' and b.active)`,in.ProviderID,in.BranchID).Scan(&assigned);err!=nil || !assigned { httpx.WriteProblem(w,400,"invalid_doctor","Doctor unavailable","Choose an active doctor assigned to this facility");return }
+	weekdays:=map[int]bool{}
+	for _, day:=range in.Weekdays { if day<0 || day>6 { httpx.WriteProblem(w,400,"invalid_weekday","Invalid weekday","Weekdays range from Sunday (0) to Saturday (6)");return }; weekdays[day]=true }
+	tx,err:=s.DB.Begin(r.Context());if err!=nil{writeDBError(w,err);return};defer tx.Rollback(r.Context())
+	created:=0
+	for day:=range weekdays { tag,insertErr:=tx.Exec(r.Context(),`insert into appointments.provider_schedules(id,provider_id,branch_id,weekday,start_time,end_time,slot_minutes) select $1,$2,$3,$4,$5,$6,$7 where not exists(select 1 from appointments.provider_schedules where provider_id=$2 and branch_id=$3 and weekday=$4 and start_time=$5 and end_time=$6 and active)`,uuid.New(),in.ProviderID,in.BranchID,day,start,end,in.SlotMinutes);if insertErr!=nil{writeDBError(w,insertErr);return};created+=int(tag.RowsAffected()) }
+	actor,_:=identity.From(r.Context());if _,err=tx.Exec(r.Context(),`insert into audit.audit_log(id,actor_id,actor_role,action,resource_type,branch_id,outcome) values($1,$2,$3,'appointment.schedule_updated','provider_schedule',$4,'success')`,uuid.New(),actor.UserID,string(actor.Role),in.BranchID);err!=nil{writeDBError(w,err);return}
+	if err=tx.Commit(r.Context());err!=nil{writeDBError(w,err);return}
+	httpx.WriteJSON(w,201,map[string]any{"created":created})
+}
+
+func (s *Server) deleteProviderSchedule(w http.ResponseWriter, r *http.Request) {
+	id,ok:=parseID(w,r);if !ok{return}
+	tag,err:=s.DB.Exec(r.Context(),`delete from appointments.provider_schedules where id=$1`,id);if err!=nil{writeDBError(w,err);return};if tag.RowsAffected()==0{httpx.WriteProblem(w,404,"schedule_not_found","Schedule not found","Appointment hours were not found");return};w.WriteHeader(http.StatusNoContent)
 }
 
 var _ = pgx.ErrNoRows
